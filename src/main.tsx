@@ -1,3 +1,4 @@
+import {inclusionAge,followupQuality} from './domain/analysis'
 import {contextNotes} from './domain/trace'
 import {operation,reconcile,type Operation} from './domain/reconcile'
 import {VisitForm} from './components/VisitForm'
@@ -35,9 +36,9 @@ function Candidate({save,center}:{save:Save,center:string}){
  return <article><h2>Selección y consentimiento</h2><p>Registra por separado en el centro a todos los candidatos que firmen, incluidos los que finalmente no se incluyan. No introduzcas datos personales.</p>
  <form onSubmit={e=>{const f=values(e)
  const c=Object.fromEntries(Object.keys(criteria).map(k=>[k,f[k]==='Sí']))
- if(Object.keys(criteria).some(k=>c[k]===['visits_impossible','interference','questionnaire_impossible_with_support'].includes(k))||+f.age<18||f.signed_on>f.enrolled){set('No elegible. Revisa los criterios y las fechas.');return}
+ if(Object.keys(criteria).some(k=>c[k]===['visits_impossible','interference','questionnaire_impossible_with_support'].includes(k))||!inclusionAge(+f.age)||f.signed_on>f.enrolled){set('No elegible. Revisa los criterios y las fechas.');return}
  set('');void save('patients',{...c,center,age:+f.age,signed_on:f.signed_on,enrolled:f.enrolled,ci_version:f.ci_version,future_use:f.future_use==='Conservar seudonimizado'})}}>
- <div className="grid"><label>Edad en años<input name="age" type="number" min="18" required/></label>
+ <div className="grid"><label>Edad en años cumplidos (mayor de 18)<input name="age" type="number" min="19" step="1" required/></label>
  {Object.entries(criteria).map(([k,l])=><label key={k}>{l}<select name={k} required><option value="">Selecciona</option>{options(['Sí','No'])}</select></label>)}
  <label>Fecha de firma<input name="signed_on" required type="date"/></label><label>Versión del consentimiento ficticio<input required name="ci_version" defaultValue="SIM-1" maxLength={20}/></label>
  <label>Destino tras el estudio<select required name="future_use"><option value="">Selecciona</option>{options(['Eliminar','Conservar seudonimizado'])}</select></label>
@@ -84,7 +85,7 @@ function Scale({p,v,save}:{p:Row,v:Row,save:Save}){
  const r=stratify(p.age,a)
  return <form onSubmit={e=>{e.preventDefault();void save('scores',{center:p.center,visit:v.id,answers:a})}}>
  <p>Edad de inclusión, {p.age} años. Comprueba todas las respuestas antes de guardar. La estratificación confirmada queda fijada a esta visita.</p>
- {model.blocks.map(b=><div key={b.code}><h3>{b.label}</h3><div className="grid">{adultForm.filter(x=>x.block===b.code).map(x=><label key={x.code}>{x.code} · {x.code==='A02'?'Edad en la inclusión':x.label}<select required name={x.code} value={a[x.code]??''} disabled={x.code==='A02'} onChange={e=>{const next={...a};if(e.target.value)next[x.code]=e.target.value;else delete next[x.code];set(next)}}><option value="">Sin contestar</option>{x.options.map(o=><option key={o.value} value={o.value}>{x.code==='A02'&&o.value==='0'?'18–65':o.label} · {o.forcePriority?'P1':o.points}</option>)}</select></label>)}</div></div>)}
+ {model.blocks.map(b=><div key={b.code}><h3>{b.label}</h3><div className="grid">{adultForm.filter(x=>x.block===b.code).map(x=><label key={x.code}>{x.code} · {x.code==='A02'?'Edad en la inclusión':x.label}<select required name={x.code} value={a[x.code]??''} disabled={x.code==='A02'} onChange={e=>{const next={...a};if(e.target.value)next[x.code]=e.target.value;else delete next[x.code];set(next)}}><option value="">Sin contestar</option>{x.options.map(o=><option key={o.value} value={o.value}>{x.code==='A02'&&o.value==='0'?p.age===18?'18 (registro previo)':'19–65':o.label} · {o.forcePriority?'P1':o.points}</option>)}</select></label>)}</div></div>)}
  <progress aria-label="Respuestas CMO" max={adultForm.length} value={adultForm.length-r.missing.length}/> {adultForm.length-r.missing.length} de {adultForm.length} respuestas
  {r.appliedExceptions.length>0&&<p>Prioridad automática · {r.appliedExceptions.join(', ')}</p>}
  <h3>{r.priority?'P'+r.priority+' · '+r.totalScore+' puntos':'Faltan '+r.missing.length+' respuestas'}</h3><button disabled={!r.priority}>Confirmar estratificación</button></form>
@@ -169,9 +170,10 @@ function Workspace(){
  {tab==='Nuevo candidato'&&<Candidate key={center} center={center} save={save}/>}
  {tab==='Calidad'&&<article><h2>Revisión de datos</h2><p>Revisar antes del análisis. Los datos ausentes se conservan sin imputación.</p>{cohort.map(({pt,plan,missing})=>{
  const vs=visits.filter(v=>v.patient===pt.id)
- const flags=[...plan.filter(t=>t.pending).map(t=>t.stage+' · '+t.status),...vs.flatMap(v=>[!v.closed?'Abierta '+v.stage:'',missing.includes(v)?'Falta CMO '+v.stage:'',...clinicalForm(v.stage).filter(f=>['EDSS','RELAPSES_PRE','RELAPSES_FU','DISP_COLLECTED','DISP_EXPECTED'].includes(f.code)&&!data.records.some(r=>r.visit===v.id&&r.data[f.code]!=null)).map(f=>v.stage+' · '+labels[f.code])])].filter(Boolean)
- return <p key={pt.id}><button onClick={()=>patient(pt.id)}>{code(pt)}</button> {pt.withdrawn?'Retirada':flags.join(' / ')||'Sin avisos básicos'}</p>})}</article>}
- {tab==='Exportar'&&<article><h2>Exportación del centro {center}</h2><p>Solo simulación. Se excluyen los textos libres y los cuestionarios desactivados. La hoja de control identifica el corte, el centro y las versiones. Cobertura distingue visitas sin registrar y campos vacíos, incluidas las visitas abiertas. El cambio de EDSS requiere ambas visitas cerradas y dos valores registrados.</p>
+ const quality=followupQuality(pt,vs)
+ const flags=[!quality.age_eligible?'Revisar edad de inclusión':'',quality.vf_window===false?'Final fuera de ventana':'',...plan.filter(t=>t.pending).map(t=>t.stage+' · '+t.status),...vs.flatMap(v=>[!v.closed?'Abierta '+v.stage:'',missing.includes(v)?'Falta CMO '+v.stage:'',...clinicalForm(v.stage).filter(f=>['EDSS','RELAPSES_PRE','RELAPSES_FU','DISP_COLLECTED','DISP_EXPECTED'].includes(f.code)&&!data.records.some(r=>r.visit===v.id&&r.data[f.code]!=null)).map(f=>v.stage+' · '+labels[f.code])])].filter(Boolean)
+ return <p key={pt.id}><button onClick={()=>patient(pt.id)}>{code(pt)}</button> · {quality.planned_closed}/6 visitas previstas cerradas · {pt.withdrawn?'Retirada · revisar uso de datos':flags.join(' / ')||'Sin avisos básicos'}</p>})}</article>}
+ {tab==='Exportar'&&<article><h2>Exportación del centro {center}</h2><p>Solo simulación. La inclusión, el seguimiento y las comparaciones pareadas se describen por separado. Se excluyen los textos libres y los cuestionarios desactivados. La hoja de control identifica el corte, el centro y las versiones. Cobertura distingue visitas sin registrar y campos vacíos, incluidas las visitas abiertas. El cambio de EDSS requiere ambas visitas cerradas y dos valores registrados.</p>
  <details><summary>Limitaciones de los datos para el análisis</summary>
  <ul>{Object.entries(contextNotes).map(([k,note])=><li key={k}><strong>{labels[k]} · </strong>{note}</li>)}</ul>
  <p>Un registro de seguridad sin valores numéricos no permite inferir la ausencia de eventos. Los textos quedan en el cuaderno.</p></details><button onClick={()=>out(false)}>CSV + SPSS · ZIP</button> <button onClick={()=>out(true)}>Excel</button></article>}

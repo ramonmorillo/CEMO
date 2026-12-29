@@ -39,7 +39,16 @@ async function run(){
  await login(a)
  const patient=`insert into cemo_patients values('${a}','001',default,true,18,true,true,true,true,false,false,false,true,'2027-02-01','simulation',true,'2027-02-01',null)`
  for(const bad of [patient.replace(',18,',',17,'),patient.replace("true,'2027-02","false,'2027-02"),patient.replace('false,false,false','false,false,true'),patient.replace('true,18','false,18')])await deny(bad,/check constraint/)
+ // Confirmar el comportamiento histórico antes de añadir la propuesta.
+ await q('savepoint original_age')
  await q(patient)
+ await q('rollback to original_age')
+ await q('reset role')
+ await q(require('node:fs').readFileSync('supabase/proposals/age.sql','utf8'))
+ await login(a)
+ await deny(patient)
+ await q(patient.replace(',18,',',19,'))
+ await eq("select age from cemo_patients",19)
  await eq('select seq from cemo_patients',1)
  await deny('delete from cemo_patients')
  await deny('select * from cemo_private.audit')
