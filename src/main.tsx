@@ -1,3 +1,4 @@
+import {operation,reconcile,type Operation} from './domain/reconcile'
 import {VisitForm} from './components/VisitForm'
 import {followup,localDay,indicators} from './domain/followup'
 import {useDraft} from './lib/useDraft'
@@ -91,20 +92,33 @@ function Workspace(){
  const [data,set]=useState<Record<string,Row[]>>(),[center,C]=useState(''),[pid,P]=useState(''),[vid,V]=useState(''),[tab,T]=useState('Panel'),[section,S]=useState(''),[edit,E]=useState(''),[err,msg]=useState(''),[nonce,N]=useState(0)
  const [filter,filterBy]=useState('Todos')
  const guard=useSave()
- const draft=useDraft(guard.saving)
+ const [pending,hold]=useState<Operation|null>(null)
+ const draft=useDraft(guard.saving||!!pending)
  async function refresh(){const d=await readAll();set(d);C(c=>c||d.centers[0]?.center||'');return d}
  useEffect(()=>{refresh().catch(e=>msg(e.message))},[])
  function go(t:string){T(t);msg('');guard.reset();S('');E('')}
  function patient(id:string){P(id);V('');go('Ficha')}
  const save:Save=async(table,body,after,old)=>{
+ if(pending||guard.saving)return
+ await send(operation(table,body,old),after)
+ }
+ async function send(op:Operation,after?: (row:Row)=>void){
+ const {table,body,id,revision,update}=op
  msg('')
  await guard.run<Row>(async()=>{
- const api=db.from('cemo_'+table)
- let req=old?api.update(body).eq('id',old.id):api.insert(body)
- if(old?.revision)req=req.eq('revision',old.revision)
+ const api=()=>db.from('cemo_'+table)
+ async function write(){
+ let req=update?api().update(body).eq('id',id):api().insert({...body,id})
+ if(revision!=null)req=req.eq('revision',revision)
  return await req.select().single()
+ }
+ try{
+ const result=pending?await reconcile(op,async()=>await api().select('*').eq('id',id).maybeSingle(),write):await write()
+ if(result.error&&(!result.error.code||/fetch|network|timeout/i.test(result.error.message)))hold(op)
+ return result
+ }catch(e){hold(op);throw e}
  },async r=>{try{
- draft.clear();await refresh();N(i=>i+1);E('')
+ hold(null);draft.clear();await refresh();N(i=>i+1);E('')
  if(table==='patients'){P(r.id);V('');T('Ficha')}
  if(table==='visits'){V(r.id);S('')}
  after?.(r)
@@ -133,8 +147,13 @@ function Workspace(){
  ...Object.fromEntries(['P1','P2','P3','Sin prioridad'].map(k=>[k,cohort.filter(x=>!x.pt.withdrawn&&x.priority===k)])),
  Retiradas:cohort.filter(x=>x.pt.withdrawn)}
  async function out(excel:boolean){try{await download(await refresh(),center,excel)}catch{msg('Exportación interrumpida. Verifica la conexión y los permisos.')}}
- return <fieldset key={draft.version} onChangeCapture={draft.change} disabled={guard.saving}>
- {draft.dirty&&<aside data-discard="" role="status">{guard.saving?'Guardando…':'Cambios pendientes. Guarda el formulario o descarta los cambios antes de continuar.'}
+ return <>{pending&&<aside data-discard="" role="alert">
+ <strong>Guardado sin confirmar</strong>
+ <p>Conservamos los datos en esta pestaña. Al recuperar la conexión, comprueba el registro. Si falta, se reintentará con el mismo identificador.</p>
+ <button disabled={guard.saving} onClick={()=>void send(pending)}>Comprobar y recuperar</button>
+ <button disabled={guard.saving} className="soft" onClick={()=>{if(confirm('Se perderá la copia local. Comprueba los datos del servidor antes de repetir la operación.'))location.reload()}}>Recargar desde el servidor</button>
+ </aside>}<fieldset key={draft.version} onChangeCapture={draft.change} disabled={guard.saving||!!pending}>
+ {draft.dirty&&!pending&&<aside data-discard="" role="status">{guard.saving?'Guardando…':'Cambios pendientes. Guarda el formulario o descarta los cambios antes de continuar.'}
  <button type="button" className="soft" onClick={()=>{draft.discard()}}>Descartar cambios</button></aside>}<nav>{['Panel','Nuevo candidato','Calidad','Exportar'].map(x=><button className={x===tab?'':'soft'} key={x} onClick={()=>go(x)}>{x}</button>)}<select aria-label="Centro" value={center} onChange={e=>{filterBy('Todos');C(e.target.value);P('');V('');go('Panel')}}>{data.centers.map(c=><option value={c.center} key={c.center}>{c.center} · {c.label}</option>)}</select></nav>
  {(!draft.dirty||guard.state.kind!=='saved')&&<SaveStatus state={guard.state}/>}{err&&<p role="alert">{err}</p>}
  {tab==='Panel'&&<><small>COHORTE DEL CENTRO · OBJETIVO MULTICÉNTRICO 136</small><h1>Seguimiento del estudio</h1>
@@ -151,7 +170,7 @@ function Workspace(){
  const vs=visits.filter(v=>v.patient===pt.id)
  const flags=[...plan.filter(t=>t.pending).map(t=>t.stage+' · '+t.status),...vs.flatMap(v=>[!v.closed?'Abierta '+v.stage:'',missing.includes(v)?'Falta CMO '+v.stage:'',...clinicalForm(v.stage).filter(f=>['EDSS','RELAPSES_PRE','RELAPSES_FU','DISP_COLLECTED','DISP_EXPECTED'].includes(f.code)&&!data.records.some(r=>r.visit===v.id&&r.data[f.code]!=null)).map(f=>v.stage+' · '+labels[f.code])])].filter(Boolean)
  return <p key={pt.id}><button onClick={()=>patient(pt.id)}>{code(pt)}</button> {pt.withdrawn?'Retirada':flags.join(' / ')||'Sin avisos básicos'}</p>})}</article>}
- {tab==='Exportar'&&<article><h2>Exportación del centro {center}</h2><p>Solo simulación. Se excluyen textos libres. Los cuestionarios pendientes no se incluyen en el análisis.</p><button onClick={()=>out(false)}>CSV + SPSS · ZIP</button> <button onClick={()=>out(true)}>Excel</button></article>}
+ {tab==='Exportar'&&<article><h2>Exportación del centro {center}</h2><p>Solo simulación. Se excluyen los textos libres y los cuestionarios desactivados. La hoja de control identifica el corte, el centro y las versiones. El cambio de EDSS requiere ambas visitas cerradas y dos valores registrados.</p><button onClick={()=>out(false)}>CSV + SPSS · ZIP</button> <button onClick={()=>out(true)}>Excel</button></article>}
  {tab==='Ficha'&&p&&<><h1>{code(p)} · {p.age} años</h1><article><p>Inclusión {p.enrolled} · Consentimiento {p.ci_version} firmado el {p.signed_on} · {p.future_use?'Conservar seudonimizado':'Eliminar al finalizar'}</p>
  <details><summary>Calendario y seguimiento</summary>
  {current?.plan.map(t=><p key={t.stage}><b>{t.stage}</b> · {t.max&&t.max!==t.min?t.min+' — '+t.max:t.target} · {t.status} {t.visit?.happened}</p>)}
@@ -173,6 +192,6 @@ function Workspace(){
  <p>{score?'CMO confirmado · P'+score.priority:'Sin estratificación en esta visita'} · {records.length} registros guardados</p>
  <p>Secciones sin registros (según proceda) · {sections.filter(t=>!records.some(r=>r.section===t)).join(', ')||'Ninguna'}</p>
  <p>El cierre es irreversible. Los campos vacíos seguirán sin dato.</p><button onClick={()=>{if(confirm('¿Cerrar definitivamente '+v.stage+' de '+code(p)+' del '+v.happened+'?'))void save('visits',{closed:true},undefined,v)}}>Cerrar visita</button></div>}</article>}</>}
- </fieldset>
+ </fieldset></>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

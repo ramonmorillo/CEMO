@@ -1,3 +1,4 @@
+import {labels} from '../domain/labels'
 import {calendar,indicators} from '../domain/followup'
 import {client} from './supabase'
 import {buildZip} from './zip'
@@ -30,6 +31,9 @@ export function exportStudy(s:Record<string,Row[]>,center:string){
  const visits=s.visits.filter(v=>v.center===center)
  const records=s.records.filter(r=>r.center===center)
  const scores=s.scores.filter(r=>r.center===center)
+ const stamp=new Date().toISOString()
+ const byVisit=new Map(visits.map(v=>[v.id,v]))
+ if([...records,...scores].some(r=>!byVisit.has(r.visit)))throw Error('Datos sin visita vinculada')
  const files:{path:string,data:Uint8Array}[]=[]
  const add=(path:string,str:string)=>files.push({path,data:new TextEncoder().encode(str)})
  const book:Record<string,(string|number|null)[][]>={}
@@ -41,8 +45,9 @@ export function exportStudy(s:Record<string,Row[]>,center:string){
 GET DATA /TYPE=TXT /FILE='${name}.csv' /ENCODING='UTF8'
  /ARRANGEMENT=DELIMITED /DELCASE=LINE /DELIMITERS="," /QUALIFIER='"' /FIRSTCASE=2
  /VARIABLES=
-${cols.map(c=>' em_'+c+' '+(numeric.includes(c)?'F20.8':'A180')).join('\n')}.
+${cols.map(c=>' em_'+c+' '+(numeric.includes(c)?'F40.0':'A240')).join('\n')}.
 DATASET NAME em_${name}.
+${cols.filter(c=>numeric.includes(c)&&['bmi','disp_pct','delta_edss','edss_v0','edss_vf','EDSS','WEIGHT','HEIGHT','DOSE','VALUE','FATIGUE_SCORE','DISTANCE','MS_DURATION'].includes(c)).map(c=>'FORMATS em_'+c+' (F20.4).').join('\n')}
 EXECUTE.\n`)
  }
  const clinical=fields.filter(f=>f.type!=='texto')
@@ -52,22 +57,55 @@ EXECUTE.\n`)
  const rr=records.filter(r=>r.visit===v.id)
  const values=Object.assign({},...rr.filter(r=>!['Medicación','Seguridad','Actuación','Recursos'].includes(r.section)).map(r=>r.data))
  const sc=scores.find(r=>r.visit===v.id)
- return {...values,subject:id(v),visit:v.id,stage:v.stage,happened:v.happened,channel:v.channel,scheduled:v.scheduled,closed:v.closed,actions:rr.filter(r=>r.section==='Actuación'&&r.data.ACTION).length,drugs:rr.filter(r=>r.section==='Medicación'&&r.data.DRUG).length,bmi:indicators(values).bmi,score:sc?.total,priority:sc?.priority,version:sc?.version}
+ return {...values,subject:id(v),visit:v.id,stage:v.stage,happened:v.happened,channel:v.channel,scheduled:v.scheduled,closed:v.closed,actions:rr.filter(r=>r.section==='Actuación'&&r.data.ACTION).length,drugs:rr.filter(r=>r.section==='Medicación'&&r.data.DRUG).length,bmi:indicators(values).bmi,disp_pct:indicators(values).ratio,score:sc?.total,priority:sc?.priority,version:sc?.version}
  })
  const single=clinical.filter(f=>!['Medicación','Seguridad','Actuación','Recursos'].includes(f.section))
- dataset('visitas',['subject','visit','stage','happened','channel','scheduled','closed','actions','drugs','bmi','score','priority','version',...single.map(f=>f.code)],flat,['scheduled','closed','actions','drugs','bmi','score','priority',...numeric])
- dataset('pacientes',['subject','age','enrolled','signed_on','future_use','withdrawn','included','complete','paired_edss','delta_edss'],patients.map(p=>{
+ dataset('visitas',['subject','visit','stage','happened','channel','scheduled','closed','actions','drugs','bmi','disp_pct','score','priority','version',...single.map(f=>f.code)],flat,['scheduled','closed','actions','drugs','bmi','disp_pct','score','priority',...numeric])
+ dataset('pacientes',['subject','age','enrolled','signed_on','future_use','withdrawn','included','complete','edss_v0','edss_vf','pair_status','paired_edss','delta_edss'],patients.map(p=>{
  const vv=flat.filter(v=>v.subject===code(p))
  const a=vv.find(v=>v.stage==='V0'),b=vv.find(v=>v.stage==='VF')
  const pair=a?.EDSS!=null&&b?.EDSS!=null&&!!a.closed&&!!b.closed
- return {...p,subject:code(p),included:1,complete:!!b?.closed,paired_edss:pair,delta_edss:pair?b.EDSS-a.EDSS:null}
- }),['age','future_use','included','complete','paired_edss','delta_edss'])
- dataset('registros',['visit','section','revision',...clinical.map(f=>f.code)],records.map(r=>({...r,...r.data})),['revision',...numeric])
+ return {...p,subject:code(p),included:1,complete:!!b?.closed,edss_v0:a?.EDSS,edss_vf:b?.EDSS,
+ pair_status:!a?'Sin V0':!b?'Sin VF':!a.closed||!b.closed?'Visita abierta':!pair?'EDSS ausente':'Par disponible',paired_edss:pair,delta_edss:pair?b.EDSS-a.EDSS:null}
+ }),['age','future_use','included','complete','edss_v0','edss_vf','paired_edss','delta_edss'])
+ function trace(r:Row){
+ const v=byVisit.get(r.visit)!
+ return {subject:id(v),visit:r.visit,stage:v.stage,record_id:r.id}
+ }
+ const links=['subject','visit','stage','record_id']
+ dataset('registros',[...links,'section','revision',...clinical.map(f=>f.code)],records.map(r=>({...r.data,...trace(r),section:r.section,revision:r.revision})),['revision',...numeric])
  const codes=model.variables.map(x=>x.code)
- dataset('prioridad',['visit','version','total','priority','automatic',...codes],scores.map(r=>({...r,...r.answers})),['total','priority','automatic',...codes])
- dataset('diccionario',['code','section','type','visits','page'],fields,['page'])
+ dataset('prioridad',[...links,'version','total','priority','automatic',...codes],scores.map(r=>({...r.answers,...trace(r),version:r.version,total:r.total,automatic:r.automatic,priority:r.priority})),['total','priority','automatic',...codes])
+ dataset('diccionario',['code','label','section','type','visits','page','exported'],fields.map(f=>({...f,label:labels[f.code],exported:f.type!=='texto'})),['page','exported'])
+ dataset('control',['center_code','export_utc','format_version','model_version','patients','visits','records','scores','edss_pairs','withdrawals'],[{
+ center_code:'C'+center,export_utc:stamp,format_version:'CEMO-2',model_version:model.version,
+ patients:patients.length,visits:visits.length,records:records.length,scores:scores.length,
+ edss_pairs:book.pacientes.slice(1).filter(row=>row[row.length-2]===1).length,
+ withdrawals:patients.filter(p=>p.withdrawn).length
+ }],['patients','visits','records','scores','edss_pairs','withdrawals'])
+ dataset('codigos_cmo',['version','variable','label','answer','option_label','points','force_priority'],
+ model.variables.flatMap(v=>v.options.map(o=>({version:model.version,variable:v.code,label:v.label,answer:o.value,option_label:o.label,points:o.points,force_priority:o.forcePriority}))),['answer','points','force_priority'])
+ add('resumen_pacientes.sps',[
+ '* Ejecutar tras pacientes.sps en la misma sesión. Solo descripción técnica del corte.',
+ 'DATASET ACTIVATE em_pacientes.',
+ 'FREQUENCIES VARIABLES=em_complete em_paired_edss em_pair_status.',
+ 'DESCRIPTIVES VARIABLES=em_age em_edss_v0 em_edss_vf /STATISTICS=MEAN STDDEV MIN MAX.',
+ 'TEMPORARY.',
+ 'SELECT IF (em_paired_edss = 1).',
+ 'DESCRIPTIVES VARIABLES=em_delta_edss /STATISTICS=MEAN STDDEV MIN MAX.'
+ ].join('\n')+'\n')
  add('modelo.json',JSON.stringify(model,null,2))
- add('LEEME.txt','CEMO · Solo simulación · '+center+' · '+new Date().toISOString()+'\nAbrir cada sintaxis desde la carpeta extraída. Vacío = perdido. Respuestas CMO codificadas según modelo.json. Sin textos libres ni cuestionarios desactivados. Visita final cerrada es indicador operativo de finalización. Verificar plan de análisis.')
+ add('LEEME.txt',[
+ 'CEMO-2 · Solo simulación · Centro '+center+' · '+stamp,
+ 'SPSS: establece la carpeta extraída como directorio de trabajo. Ejecuta las sintaxis de importación con sus CSV homónimos. Para descriptivos ejecuta pacientes.sps y luego resumen_pacientes.sps en la misma sesión. Variables con prefijo em_.',
+ 'subject enlaza pacientes y visitas. visit enlaza registros y prioridad. record_id identifica la fila. revision es la versión actual, no el historial.',
+ 'Vacío = ausente. Booleanos 1 sí, 0 no. Fechas ISO. exported=0 indica exclusión de texto libre. Los instrumentos desactivados no se exportan.',
+ 'complete indica VF cerrada. paired_edss requiere V0 y VF cerradas con EDSS. delta_edss = VF menos V0. No define elegibilidad analítica.',
+ 'La retirada se identifica en withdrawn. Revisar consentimiento y destino de datos antes de analizar. No se aplica exclusión automática.',
+ 'disp_pct = 100 por recogidas / previstas si previstas > 0. IMC en kg/m². actions y drugs cuentan registros, no principios activos únicos.',
+ 'codigos_cmo corresponde a la versión de referencia. Contrastar con version de cada fila de prioridad. Sin imputación.',
+ 'El corte agrupa lecturas sucesivas. Evita cambios durante la descarga.'
+ ].join('\n'))
  return {zip:buildZip(files),book}
 }
 export async function download(s:Record<string,Row[]>,center:string,excel:boolean){
