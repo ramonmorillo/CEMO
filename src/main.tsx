@@ -31,7 +31,7 @@ function Login(){
 function App(){
  const [uid,set]=useState<string|null>()
  useEffect(()=>{const {data}=db.auth.onAuthStateChange((_,s)=>set(s?.user.id??null));return ()=>data.subscription.unsubscribe()},[])
- return <><header><strong>◈ CEMO</strong><span>{offline?'DEMO LOCAL':'VALIDACIÓN'} · SOLO DATOS FICTICIOS</span>{uid&&<button onClick={()=>offline?(confirm('¿Reiniciar la demo y descartar los cambios locales?')&&location.reload()):db.auth.signOut({scope:'local'})}>{offline?'Reiniciar demo':'Salir'}</button>}</header><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid}/>:<Login/>}</main><footer>{offline?'CEMO · Demostración sin conexión · Datos ficticios en memoria':'CEMO · FISEVI · Validación · Comunica incidencias sin datos de pacientes.'}</footer></>
+ return <><header><strong>◈ CEMO</strong><span>{offline?'VALIDACIÓN 1.0':'VALIDACIÓN'} · SOLO DATOS FICTICIOS</span>{uid&&<button onClick={()=>offline?(confirm('¿Reiniciar la demo y descartar los cambios locales?')&&location.reload()):db.auth.signOut({scope:'local'})}>{offline?'Reiniciar demo':'Salir'}</button>}</header><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid}/>:<Login/>}</main><footer>{offline?'CEMO · Validación 1.0 · 29/12/2026 · Comunica incidencias al coordinador sin incluir datos de pacientes.':'CEMO · FISEVI · Validación · Comunica incidencias sin datos de pacientes.'}</footer></>
 }
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
 function Candidate({save,center}:{save:Save,center:string}){
@@ -174,7 +174,7 @@ function Workspace(){
  <button type="button" className="soft" onClick={()=>{draft.discard()}}>Descartar cambios</button></aside>}<nav>{['Panel','Nuevo candidato','Calidad','Exportar'].map(x=><button className={x===tab?'':'soft'} key={x} onClick={()=>go(x)}>{x}</button>)}<select aria-label="Centro" value={center} onChange={e=>{filterBy('Todos');C(e.target.value);P('');V('');go('Panel')}}>{data.centers.map(c=><option value={c.center} key={c.center}>{c.center} · {c.label}</option>)}</select></nav>
  {(!draft.dirty||guard.state.kind!=='saved')&&<SaveStatus state={guard.state}/>}{err&&<p role="alert">{err}</p>}
  {tab==='Panel'&&<><div className="headline"><div><small>ESCLEROSIS MÚLTIPLE · CENTRO {center}</small><h1>Seguimiento del estudio</h1>
- <p>{offline?'Datos de ejemplo a 12 de febrero de 2028. Los cambios se pierden al recargar.':'Objetivo multicéntrico · 136 participantes'}</p></div>
+ <p>{offline?'Simulación del 12/02/2028. No introduzcas datos reales. Los cambios se pierden al recargar.':'Objetivo multicéntrico · 136 participantes'}</p></div>
  <button onClick={()=>go('Nuevo candidato')}>＋ Incluir candidato</button></div>
  <div className="metrics">{[['Participantes',patients.length],['Visitas abiertas',groups['Visitas abiertas'].reduce((n,x)=>n+x.open,0)],['Actuaciones',actions.length],['Finalizadas',visits.filter(v=>v.stage==='VF'&&v.closed).length]].map(([l,x])=><article key={l}><small>{l}</small><h1>{x}</h1></article>)}</div>
  <article className="participants"><h2>Participantes</h2>{!patients.length&&<p>Aún no hay casos. Selecciona «Nuevo candidato» para empezar.</p>}
