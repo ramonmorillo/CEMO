@@ -29,3 +29,4 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://hnytylarjtcoakboomws.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_OnlyForLocalBuild
+      - run: node scripts/verify-pages.mjs

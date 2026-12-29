@@ -15,6 +15,7 @@ import {labels} from './domain/labels'
 import './style.css'
 
 
+const offline=import.meta.env.MODE==='offline'
 const criteria:Record<string,string>={fictional:'Caso completamente ficticio',confirmed:'Diagnóstico de EM confirmado',followed:'Seguimiento en consulta externa de Farmacia',hospital_dmt:'Tratamiento modificador hospitalario',capable:'Puede realizar los procedimientos',questionnaire_impossible_with_support:'Imposible completar cuestionarios incluso con apoyo',visits_impossible:'No puede completar las visitas',interference:'Otra investigación interfiere',consent:'Consentimiento escrito firmado'}
 function options(a:string[]){return a.map(x=><option key={x}>{x}</option>)}
 function values(e:FormEvent<HTMLFormElement>){e.preventDefault();return Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>}
@@ -28,7 +29,7 @@ function Login(){
 function App(){
  const [uid,set]=useState<string|null>()
  useEffect(()=>{const {data}=db.auth.onAuthStateChange((_,s)=>set(s?.user.id??null));return ()=>data.subscription.unsubscribe()},[])
- return <><header><strong>◈ CEMO</strong><span>VALIDACIÓN · SOLO DATOS FICTICIOS</span>{uid&&<button onClick={()=>db.auth.signOut({scope:'local'})}>Salir</button>}</header><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid}/>:<Login/>}</main><footer>CEMO · FISEVI · v0.1.0 · 29/12/2026 · Comunica incidencias al coordinador sin incluir datos de pacientes.</footer></>
+ return <><header><strong>◈ CEMO</strong><span>{offline?'DEMO LOCAL':'VALIDACIÓN'} · SOLO DATOS FICTICIOS</span>{uid&&<button onClick={()=>offline?(confirm('¿Reiniciar la demo y descartar los cambios locales?')&&location.reload()):db.auth.signOut({scope:'local'})}>{offline?'Reiniciar demo':'Salir'}</button>}</header><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid}/>:<Login/>}</main><footer>{offline?'CEMO · Demostración sin conexión · Datos ficticios en memoria':'CEMO · FISEVI · Validación · Comunica incidencias sin datos de pacientes.'}</footer></>
 }
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
 function Candidate({save,center}:{save:Save,center:string}){
@@ -68,7 +69,7 @@ function Entry({v,section,row,save}:{v:Row,section:string,row?:Row,save:Save}){
  const body=row?{revision:row.revision+1,data}:{visit:v.id,center:v.center,section,data}
  void save('records',body,undefined,row)
  }}>
- {section==='Medicación'&&<Cima choose={set}/>}
+ {section==='Medicación'&&(offline?<p>Demo sin conexión. Escribe un medicamento ficticio. La consulta en CIMA está desactivada.</p>:<Cima choose={set}/>)}
  <div className="grid">{fields.map(({code:k,type:t})=>{
  const x=row?.data[k],value=x===true?'Sí':x===false?'No':x??''
  const required=k==='DRUG'||k==='ACTION'
@@ -139,7 +140,7 @@ function Workspace(){
  const repeat=['Medicación','Seguridad','Actuación','Recursos'].includes(section)
  const closed=v?.closed||p?.withdrawn
  const actions=data.records.filter(r=>r.center===center&&r.data.ACTION)
- const today=localDay()
+ const today=offline?'2028-02-12':localDay()
  const cohort=patients.map(pt=>({pt,...followup(pt,visits,scores,data.records,today)}))
  const current=cohort.find(x=>x.pt.id===pid)
  const groups:Record<string,typeof cohort>={
@@ -158,15 +159,17 @@ function Workspace(){
  {draft.dirty&&!pending&&<aside data-discard="" role="status">{guard.saving?'Guardando…':'Cambios pendientes. Guarda el formulario o descarta los cambios antes de continuar.'}
  <button type="button" className="soft" onClick={()=>{draft.discard()}}>Descartar cambios</button></aside>}<nav>{['Panel','Nuevo candidato','Calidad','Exportar'].map(x=><button className={x===tab?'':'soft'} key={x} onClick={()=>go(x)}>{x}</button>)}<select aria-label="Centro" value={center} onChange={e=>{filterBy('Todos');C(e.target.value);P('');V('');go('Panel')}}>{data.centers.map(c=><option value={c.center} key={c.center}>{c.center} · {c.label}</option>)}</select></nav>
  {(!draft.dirty||guard.state.kind!=='saved')&&<SaveStatus state={guard.state}/>}{err&&<p role="alert">{err}</p>}
- {tab==='Panel'&&<><small>COHORTE DEL CENTRO · OBJETIVO MULTICÉNTRICO 136</small><h1>Seguimiento del estudio</h1>
+ {tab==='Panel'&&<><div className="headline"><div><small>ESCLEROSIS MÚLTIPLE · CENTRO {center}</small><h1>Seguimiento del estudio</h1>
+ <p>{offline?'Datos de ejemplo a 12 de febrero de 2028. Los cambios se pierden al recargar.':'Objetivo multicéntrico · 136 participantes'}</p></div>
+ <button onClick={()=>go('Nuevo candidato')}>＋ Incluir candidato</button></div>
  <div className="metrics">{[['Participantes',patients.length],['Visitas abiertas',groups['Visitas abiertas'].reduce((n,x)=>n+x.open,0)],['Actuaciones',actions.length],['Finalizadas',visits.filter(v=>v.stage==='VF'&&v.closed).length]].map(([l,x])=><article key={l}><small>{l}</small><h1>{x}</h1></article>)}</div>
- <article><h2>Participantes</h2>{!patients.length&&<p>Aún no hay casos. Selecciona «Nuevo candidato» para empezar.</p>}
- <p>Filtros por participante · Prioridad de la última estratificación registrada</p>
+ <article className="participants"><h2>Participantes</h2>{!patients.length&&<p>Aún no hay casos. Selecciona «Nuevo candidato» para empezar.</p>}
+ <p>Filtra por estado o por la última prioridad CMO registrada.</p>
  {Object.entries(groups).map(([name,list])=><button key={name} aria-pressed={name===filter} className={name===filter?'':'soft'} onClick={()=>filterBy(name)}>{name} · {list.length}</button>)}
  {patients.length>0&&!groups[filter].length&&<p>Sin participantes en este grupo.</p>}
- {groups[filter].map(({pt,priority,next,missing,open})=><div className="line" key={pt.id}><button onClick={()=>patient(pt.id)}>{code(pt)}</button>
- {pt.withdrawn?'Retirada':<><b>{priority}</b><span>{open} abiertas</span><span>{next?next.stage+' · '+next.status+' · '+next.target:'Calendario registrado'}</span>
- {!!missing.length&&<span>Revisar CMO · {missing.map(x=>x.stage).join(', ')}</span>}</>}</div>)}</article></>}
+ {groups[filter].map(({pt,priority,next,missing,open})=><div className="line person" key={pt.id}><button onClick={()=>patient(pt.id)}>{code(pt)}</button>
+ {pt.withdrawn?'Retirada':<><b className={'priority '+priority}>{priority}</b><span>{open===1?'1 visita abierta':open+' abiertas'}</span><span>{next?next.stage+' · '+next.status+' · '+next.target.split('-').reverse().join('/'):'Calendario registrado'}</span>
+ {!!missing.length&&<span className="warn">Revisar CMO · {missing.map(x=>x.stage).join(', ')}</span>}</>}</div>)}</article></>}
  {tab==='Nuevo candidato'&&<Candidate key={center} center={center} save={save}/>}
  {tab==='Calidad'&&<article><h2>Revisión de datos</h2><p>Revisar antes del análisis. Los datos ausentes se conservan sin imputación.</p>{cohort.map(({pt,plan,missing})=>{
  const vs=visits.filter(v=>v.patient===pt.id)
