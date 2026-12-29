@@ -52,7 +52,7 @@ export function Review({visit,subject,records,score,withdrawn}:{visit:Row;subjec
  {!records.length&&<p>Sin registros clínicos guardados.</p>}
  {records.map(r=><div key={r.id} className="summary"><strong>{r.section} · revisión {r.revision}</strong>
  {Object.entries(r.data).map(([k,x])=><span key={k}>{labels[k]??k} · {x==null?'Sin dato':x===true?'Sí':x===false?'No':String(x)}</span>)}</div>)}
- <p>Esta confirmación registra la cuenta y la hora del servidor. No certifica que todos los campos estén completos ni sustituye al consentimiento o a la evaluación independiente.</p>
+ <p>{import.meta.env.MODE==='offline'?'Confirmación simulada en esta pestaña.':'Esta confirmación registra la cuenta y la hora del servidor.'} No certifica que todos los campos estén completos ni sustituye al consentimiento o a la evaluación independiente.</p>
  <button onClick={()=>{if(window.confirm('¿Confirmas que has revisado '+subject+' · '+visit.stage+' del '+visit.happened+'? La confirmación quedará registrada.'))void check(true)}}>Firmar revisión de prueba</button>
  </details>}
  </section>
