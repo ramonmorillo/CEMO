@@ -1,7 +1,9 @@
+import {VisitForm} from './components/VisitForm'
+import {followup,localDay,indicators} from './domain/followup'
 import {useDraft} from './lib/useDraft'
 import {useEffect,useState,FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
-import {db,readAll,code,future,download,Row} from './lib/study'
+import {db,readAll,code,download,Row} from './lib/study'
 import {useSave} from './lib/useSave'
 import {SaveStatus} from './components/ui/SaveStatus'
 import {model,adultForm,clinicalForm,stratify} from './domain/forms'
@@ -9,7 +11,7 @@ import forms from './domain/forms.json'
 import {labels} from './domain/labels'
 import './style.css'
 
-const stages=['V0','S1-4','S12','S24','S36','VF','EXTRA']
+
 const criteria:Record<string,string>={fictional:'Caso completamente ficticio',confirmed:'Diagnóstico de EM confirmado',followed:'Seguimiento en consulta externa de Farmacia',hospital_dmt:'Tratamiento modificador hospitalario',capable:'Puede realizar los procedimientos',questionnaire_impossible_with_support:'Imposible completar cuestionarios incluso con apoyo',visits_impossible:'No puede completar las visitas',interference:'Otra investigación interfiere',consent:'Consentimiento escrito firmado'}
 function options(a:string[]){return a.map(x=><option key={x}>{x}</option>)}
 function values(e:FormEvent<HTMLFormElement>){e.preventDefault();return Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>}
@@ -49,9 +51,11 @@ function Cima({choose}:{choose:(s:string)=>void}){
 }
 function Entry({v,section,row,save}:{v:Row,section:string,row?:Row,save:Save}){
  const fields=clinicalForm(v.stage).filter(f=>f.section===section)
+ const [observed,observe]=useState<Row>(row?.data||{})
+ const derived=indicators(observed)
  const [drug,set]=useState(row?.data.DRUG||'')
  const [err,msg]=useState('')
- return <form onSubmit={e=>{
+ return <form onChange={e=>observe(Object.fromEntries(new FormData(e.currentTarget)))} onSubmit={e=>{
  const f=values(e); const data:Row={}
  for(const {code:k,type:t} of fields){
  const x=f[k]?.trim()
@@ -66,18 +70,26 @@ function Entry({v,section,row,save}:{v:Row,section:string,row?:Row,save:Save}){
  const x=row?.data[k],value=x===true?'Sí':x===false?'No':x??''
  const required=k==='DRUG'||k==='ACTION'
  return <label key={k}>{labels[k]}{required?' *':''}
- {t==='bool'||t.includes('/')?<select name={k} defaultValue={value} required={required}><option value="">Sin dato</option>{options(t==='bool'?['Sí','No']:t.split('/'))}</select>:k==='DRUG'?<input name={k} required maxLength={120} value={drug} onChange={e=>set(e.target.value)}/>:<input type={t==='texto'?'text':'number'} name={k} defaultValue={value} maxLength={120} step={['int','año'].includes(t)?1:'any'} min={t==='decimal'?undefined:0}/>}</label>})}</div><p>{err}</p><button>Guardar {section}</button></form>
+ {t==='bool'||t.includes('/')?<select name={k} defaultValue={value} required={required}><option value="">Sin dato</option>{options(t==='bool'?['Sí','No']:t.split('/'))}</select>:k==='DRUG'?<input name={k} required maxLength={120} value={drug} onChange={e=>set(e.target.value)}/>:<input type={t==='texto'?'text':'number'} name={k} defaultValue={value} maxLength={120} step={['int','año'].includes(t)?1:'any'} max={t==='año'?Number(v.happened.slice(0,4)):undefined} min={t==='decimal'?undefined:t==='año'?1:0} onInput={e=>e.currentTarget.setCustomValidity(['kg','cm'].includes(t)&&e.currentTarget.value!==''&&+e.currentTarget.value<=0?'Debe ser mayor que cero':'')}/>}</label>})}</div>
+ {derived.bmi!=null&&<p>IMC · {derived.bmi.toFixed(1)} kg/m²</p>}
+ {derived.ratio!=null&&<p>Dispensaciones recogidas / previstas · {derived.ratio.toFixed(1)} % {derived.ratio>100?'· Revisar cantidades':''}</p>}
+ {String(observed.DISP_EXPECTED)==='0'&&<p>Sin cálculo de porcentaje. No hay dispensaciones previstas.</p>}
+ {observed.DMT_CHANGE==='Sí'&&!observed.REASON&&<p>Revisa si consta el motivo del cambio de tratamiento.</p>}
+ <p>{err}</p><button>Guardar {section}</button></form>
 }
 function Scale({p,v,save}:{p:Row,v:Row,save:Save}){
  const [a,set]=useState<Record<string,string>>({A02:p.age>65?'1':'0'})
  const r=stratify(p.age,a)
  return <form onSubmit={e=>{e.preventDefault();void save('scores',{center:p.center,visit:v.id,answers:a})}}>
  <p>Edad de inclusión, {p.age} años. Comprueba todas las respuestas antes de guardar. La estratificación confirmada queda fijada a esta visita.</p>
- {model.blocks.map(b=><div key={b.code}><h3>{b.label}</h3><div className="grid">{adultForm.filter(x=>x.block===b.code).map(x=><label key={x.code}>{x.code} · {x.label}<select required name={x.code} value={a[x.code]??''} disabled={x.code==='A02'} onChange={e=>{const next={...a};if(e.target.value)next[x.code]=e.target.value;else delete next[x.code];set(next)}}><option value="">Sin contestar</option>{x.options.map(o=><option key={o.value} value={o.value}>{o.label} · {o.forcePriority?'P1':o.points}</option>)}</select></label>)}</div></div>)}
+ {model.blocks.map(b=><div key={b.code}><h3>{b.label}</h3><div className="grid">{adultForm.filter(x=>x.block===b.code).map(x=><label key={x.code}>{x.code} · {x.code==='A02'?'Edad en la inclusión':x.label}<select required name={x.code} value={a[x.code]??''} disabled={x.code==='A02'} onChange={e=>{const next={...a};if(e.target.value)next[x.code]=e.target.value;else delete next[x.code];set(next)}}><option value="">Sin contestar</option>{x.options.map(o=><option key={o.value} value={o.value}>{x.code==='A02'&&o.value==='0'?'18–65':o.label} · {o.forcePriority?'P1':o.points}</option>)}</select></label>)}</div></div>)}
+ <progress aria-label="Respuestas CMO" max={adultForm.length} value={adultForm.length-r.missing.length}/> {adultForm.length-r.missing.length} de {adultForm.length} respuestas
+ {r.appliedExceptions.length>0&&<p>Prioridad automática · {r.appliedExceptions.join(', ')}</p>}
  <h3>{r.priority?'P'+r.priority+' · '+r.totalScore+' puntos':'Faltan '+r.missing.length+' respuestas'}</h3><button disabled={!r.priority}>Confirmar estratificación</button></form>
 }
 function Workspace(){
  const [data,set]=useState<Record<string,Row[]>>(),[center,C]=useState(''),[pid,P]=useState(''),[vid,V]=useState(''),[tab,T]=useState('Panel'),[section,S]=useState(''),[edit,E]=useState(''),[err,msg]=useState(''),[nonce,N]=useState(0)
+ const [filter,filterBy]=useState('Todos')
  const guard=useSave()
  const draft=useDraft(guard.saving)
  async function refresh(){const d=await readAll();set(d);C(c=>c||d.centers[0]?.center||'');return d}
@@ -111,29 +123,44 @@ function Workspace(){
  const repeat=['Medicación','Seguridad','Actuación','Recursos'].includes(section)
  const closed=v?.closed||p?.withdrawn
  const actions=data.records.filter(r=>r.center===center&&r.data.ACTION)
- const findScore=(id:string)=>visits.filter(v=>v.patient===id).map(v=>scores.find(s=>s.visit===v.id)).filter(Boolean).slice(-1)[0]
+ const today=localDay()
+ const cohort=patients.map(pt=>({pt,...followup(pt,visits,scores,data.records,today)}))
+ const current=cohort.find(x=>x.pt.id===pid)
+ const groups:Record<string,typeof cohort>={
+ Todos:cohort,
+ 'Visitas abiertas':cohort.filter(x=>!x.pt.withdrawn&&x.open),
+ 'Por revisar':cohort.filter(x=>!x.pt.withdrawn&&(x.plan.some(t=>t.pending)||x.missing.length)),
+ ...Object.fromEntries(['P1','P2','P3','Sin prioridad'].map(k=>[k,cohort.filter(x=>!x.pt.withdrawn&&x.priority===k)])),
+ Retiradas:cohort.filter(x=>x.pt.withdrawn)}
  async function out(excel:boolean){try{await download(await refresh(),center,excel)}catch{msg('Exportación interrumpida. Verifica la conexión y los permisos.')}}
  return <fieldset key={draft.version} onChangeCapture={draft.change} disabled={guard.saving}>
  {draft.dirty&&<aside data-discard="" role="status">{guard.saving?'Guardando…':'Cambios pendientes. Guarda el formulario o descarta los cambios antes de continuar.'}
- <button type="button" className="soft" onClick={()=>{draft.discard()}}>Descartar cambios</button></aside>}<nav>{['Panel','Nuevo candidato','Calidad','Exportar'].map(x=><button className={x===tab?'':'soft'} key={x} onClick={()=>go(x)}>{x}</button>)}<select aria-label="Centro" value={center} onChange={e=>{C(e.target.value);P('');V('');go('Panel')}}>{data.centers.map(c=><option value={c.center} key={c.center}>{c.center} · {c.label}</option>)}</select></nav>
+ <button type="button" className="soft" onClick={()=>{draft.discard()}}>Descartar cambios</button></aside>}<nav>{['Panel','Nuevo candidato','Calidad','Exportar'].map(x=><button className={x===tab?'':'soft'} key={x} onClick={()=>go(x)}>{x}</button>)}<select aria-label="Centro" value={center} onChange={e=>{filterBy('Todos');C(e.target.value);P('');V('');go('Panel')}}>{data.centers.map(c=><option value={c.center} key={c.center}>{c.center} · {c.label}</option>)}</select></nav>
  {(!draft.dirty||guard.state.kind!=='saved')&&<SaveStatus state={guard.state}/>}{err&&<p role="alert">{err}</p>}
  {tab==='Panel'&&<><small>COHORTE DEL CENTRO · OBJETIVO MULTICÉNTRICO 136</small><h1>Seguimiento del estudio</h1>
- <div className="metrics">{[['Participantes',patients.length],['Visitas abiertas',visits.filter(v=>!v.closed).length],['Actuaciones',actions.length],['Finalizadas',visits.filter(v=>v.stage==='VF'&&v.closed).length]].map(([l,x])=><article key={l}><small>{l}</small><h1>{x}</h1></article>)}</div>
+ <div className="metrics">{[['Participantes',patients.length],['Visitas abiertas',groups['Visitas abiertas'].reduce((n,x)=>n+x.open,0)],['Actuaciones',actions.length],['Finalizadas',visits.filter(v=>v.stage==='VF'&&v.closed).length]].map(([l,x])=><article key={l}><small>{l}</small><h1>{x}</h1></article>)}</div>
  <article><h2>Participantes</h2>{!patients.length&&<p>Aún no hay casos. Selecciona «Nuevo candidato» para empezar.</p>}
- {patients.map(pt=><div className="line" key={pt.id}><button onClick={()=>patient(pt.id)}>{code(pt)}</button><span>{pt.enrolled}</span><b>{pt.withdrawn?'Retirada':findScore(pt.id)?'P'+findScore(pt.id)?.priority:'Sin prioridad'}</b><span>{visits.filter(v=>v.patient===pt.id).length} visitas</span></div>)}</article></>}
+ <p>Filtros por participante · Prioridad de la última estratificación registrada</p>
+ {Object.entries(groups).map(([name,list])=><button key={name} aria-pressed={name===filter} className={name===filter?'':'soft'} onClick={()=>filterBy(name)}>{name} · {list.length}</button>)}
+ {patients.length>0&&!groups[filter].length&&<p>Sin participantes en este grupo.</p>}
+ {groups[filter].map(({pt,priority,next,missing,open})=><div className="line" key={pt.id}><button onClick={()=>patient(pt.id)}>{code(pt)}</button>
+ {pt.withdrawn?'Retirada':<><b>{priority}</b><span>{open} abiertas</span><span>{next?next.stage+' · '+next.status+' · '+next.target:'Calendario registrado'}</span>
+ {!!missing.length&&<span>Revisar CMO · {missing.map(x=>x.stage).join(', ')}</span>}</>}</div>)}</article></>}
  {tab==='Nuevo candidato'&&<Candidate key={center} center={center} save={save}/>}
- {tab==='Calidad'&&<article><h2>Revisión de datos</h2><p>Revisar antes del análisis. Los datos ausentes se conservan sin imputación.</p>{patients.map(pt=>{
+ {tab==='Calidad'&&<article><h2>Revisión de datos</h2><p>Revisar antes del análisis. Los datos ausentes se conservan sin imputación.</p>{cohort.map(({pt,plan,missing})=>{
  const vs=visits.filter(v=>v.patient===pt.id)
- const flags=[...['V0','VF'].filter(t=>!vs.some(v=>v.stage===t)).map(t=>'Sin '+t),...vs.flatMap(v=>[!v.closed?'Abierta '+v.stage:'',['V0','VF'].includes(v.stage)&&!scores.some(s=>s.visit===v.id)?'Falta CMO '+v.stage:'',...clinicalForm(v.stage).filter(f=>['EDSS','RELAPSES_PRE','RELAPSES_FU','DISP_COLLECTED','DISP_EXPECTED'].includes(f.code)&&!data.records.some(r=>r.visit===v.id&&r.data[f.code]!=null)).map(f=>v.stage+' · '+labels[f.code])])].filter(Boolean)
+ const flags=[...plan.filter(t=>t.pending).map(t=>t.stage+' · '+t.status),...vs.flatMap(v=>[!v.closed?'Abierta '+v.stage:'',missing.includes(v)?'Falta CMO '+v.stage:'',...clinicalForm(v.stage).filter(f=>['EDSS','RELAPSES_PRE','RELAPSES_FU','DISP_COLLECTED','DISP_EXPECTED'].includes(f.code)&&!data.records.some(r=>r.visit===v.id&&r.data[f.code]!=null)).map(f=>v.stage+' · '+labels[f.code])])].filter(Boolean)
  return <p key={pt.id}><button onClick={()=>patient(pt.id)}>{code(pt)}</button> {pt.withdrawn?'Retirada':flags.join(' / ')||'Sin avisos básicos'}</p>})}</article>}
  {tab==='Exportar'&&<article><h2>Exportación del centro {center}</h2><p>Solo simulación. Se excluyen textos libres. Los cuestionarios pendientes no se incluyen en el análisis.</p><button onClick={()=>out(false)}>CSV + SPSS · ZIP</button> <button onClick={()=>out(true)}>Excel</button></article>}
  {tab==='Ficha'&&p&&<><h1>{code(p)} · {p.age} años</h1><article><p>Inclusión {p.enrolled} · Consentimiento {p.ci_version} firmado el {p.signed_on} · {p.future_use?'Conservar seudonimizado':'Eliminar al finalizar'}</p>
- <details><summary>Calendario previsto</summary>{future(p.enrolled).map(([t,d])=><p key={t}>{t} · {d}</p>)}</details>
+ <details><summary>Calendario y seguimiento</summary>
+ {current?.plan.map(t=><p key={t.stage}><b>{t.stage}</b> · {t.max&&t.max!==t.min?t.min+' — '+t.max:t.target} · {t.status} {t.visit?.happened}</p>)}
+ <p>S12, S24 y S36 son referencias orientativas.</p></details>
+ <details><summary>Evolución CMO · {current?.priority}</summary>
+ {current?.history.map(({v,s})=><p key={v.id}>{v.happened} · {v.stage} · P{s.priority} · {s.total} puntos {s.automatic?'· Automática':''} · {s.version}</p>)}</details>
  {p.withdrawn?<p>Consentimiento retirado el {p.withdrawn}</p>:<details><summary>Registrar retirada</summary><form onSubmit={e=>{const f=values(e);if(confirm('¿Confirmar retirada y bloquear nuevas entradas?'))void save('patients',f,undefined,p)}}><input required name="withdrawn" type="date" min={pv[pv.length-1]?.happened||p.enrolled}/><button>Retirar consentimiento</button></form></details>}</article>
  <article><h2>Visitas</h2>{pv.map(x=><button key={x.id} className={vid===x.id?'':'soft'} onClick={()=>{V(x.id);go('Ficha')}}>{x.stage} · {x.happened} {x.closed?'✓':''}</button>)}
- {!p.withdrawn&&<form key={pv.length} className="line" onSubmit={e=>{const f=values(e);void save('visits',{...f,patient:p.id,center,scheduled:f.scheduled==='Programada'})}}>
- <label>Visita<select name="stage">{options(stages.filter(t=>!pv.length?t==='V0':t==='EXTRA'||!pv.some(v=>v.stage===t)))}</select></label><label>Fecha<input type="date" required name="happened" min={p.enrolled} defaultValue={!pv.length?p.enrolled:''}/></label>
- <label>Canal<select name="channel">{options(['presencial','teléfono','vídeo'])}</select></label><label>Contacto<select name="scheduled">{options(['Programada','No programada'])}</select></label><button>Abrir visita</button></form>}</article>
+ {!p.withdrawn&&<VisitForm key={p.id+':'+pv.length} start={p.enrolled} existing={pv.map(x=>x.stage)} submit={f=>void save('visits',{...f,patient:p.id,center,scheduled:f.scheduled==='Programada'})}/>}</article>
  {v&&<article key={v.id}><small>{v.happened} · {v.channel} · {v.scheduled?'Programada':'No programada'}</small><h2>{v.stage} · {closed?'Solo lectura':'En curso'} · {records.filter(r=>r.data.ACTION).length} actuaciones</h2>
  <p>Sin identificadores personales. Solo información ficticia.</p>
  {['CMO',...sections,'Cuestionarios'].map(t=><button key={t} className={section===t?'':'soft'} onClick={()=>{S(t);E('');guard.reset()}}>{t}{(t==='CMO'?score:records.some(r=>r.section===t))?' ✓':''}</button>)}
@@ -142,6 +169,7 @@ function Workspace(){
  {sections.includes(section)&&<><h3>{section}</h3>{matches.map(r=><div className="summary" key={r.id}>{Object.entries(r.data).map(([k,x])=><span key={k}>{labels[k]} · <b>{x===true?'Sí':x===false?'No':String(x)}</b> </span>)}{!closed&&<button onClick={()=>E(edit===r.id?'':r.id)}>{edit===r.id?'Cancelar edición':'Editar'}</button>}</div>)}
  {!closed&&(!matches.length||repeat||row)&&<Entry key={section+nonce+edit} v={v} section={section} row={row} save={save}/>}</>}
  {!closed&&<div className="close"><h3>Revisión antes del cierre · {v.stage}</h3>
+  {current?.missing.includes(v)&&<p>Revisar la estratificación CMO antes de cerrar esta visita.</p>}
  <p>{score?'CMO confirmado · P'+score.priority:'Sin estratificación en esta visita'} · {records.length} registros guardados</p>
  <p>Secciones sin registros (según proceda) · {sections.filter(t=>!records.some(r=>r.section===t)).join(', ')||'Ninguna'}</p>
  <p>El cierre es irreversible. Los campos vacíos seguirán sin dato.</p><button onClick={()=>{if(confirm('¿Cerrar definitivamente '+v.stage+' de '+code(p)+' del '+v.happened+'?'))void save('visits',{closed:true},undefined,v)}}>Cerrar visita</button></div>}</article>}</>}

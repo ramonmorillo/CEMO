@@ -18,3 +18,8 @@ Compilación local con clave simulada, 31 pruebas de aplicación y recorrido Chr
 
 ## Prioridad del investigador · PR 2 integrado
 Aplazar cuentas y pruebas conectadas hasta completar el cuaderno. Seguir con casos ficticios locales. Guardado protegido durante la edición y la actualización, descarte explícito y revisión previa al cierre. El borrador solo reside en memoria. 33 pruebas locales y compilación correctas. Chromium con servicios simulados comprobó descarte, bloqueo de navegación, error de red y reintento en V0 antes de abrir S12. Falta validar la situación en que el servidor escribe pero se pierde la respuesta. Pendientes revisión de campos y calendario, exportación, firma y evaluación independiente. Sin publicación.
+
+## Seguimiento y calidad · PR 3 integrado
+Protocolo pp. 9 y 15. Para simulación se mantiene VF a 12 meses ±28 días pese a la referencia S48 en la tabla. S12, S24 y S36 orientativas. La fecha local del navegador determina los avisos. Revisión CMO en V0, VF y cambio de tratamiento según decisiones previas. Ante dos prioridades distintas en la fecha más reciente se pide revisión. La edad permanece fijada en inclusión. Pendiente acordar cómo actualizarla durante el seguimiento.
+Pp. 16–18. Etiquetas vinculadas por código, IMC y porcentaje de dispensaciones sin imputación ni recorte. Este porcentaje es descriptivo y no clasifica adherencia. Los cuestionarios permanecen desactivados. Pendiente resolver discrepancias de evaluador (pp. 15–16) antes de activarlos.
+44 pruebas locales, compilación y dos recorridos Chromium simulados. Sin cuentas, migraciones ni publicación. Siguiente bloque propuesto de revisión de exportación, trazabilidad de resultados y recuperación ante guardados sin confirmar.
