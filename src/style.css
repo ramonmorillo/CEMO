@@ -72,3 +72,10 @@ nav select{font-size:14px}
 .audit div button:not(:first-child),.person button.warn{background:#fff1d5;color:#754407}
 .audit div button:hover,.person button.warn:hover{background:#16485d;color:white}
 #visit-detail,#patient-title,.audit{scroll-margin:20px}
+.agenda label{max-width:320px;margin:18px 0}
+.agenda h2{margin:26px 0 12px}
+.task{display:grid;grid-template-columns: minmax(245px,1fr) 2fr auto;align-items:center;gap:16px;border-top:1px solid #d5e3e7;padding:18px 0}
+.task p{margin:6px 0 0;color:#526979;font-size:14px}
+.task span{font-size:15px}
+.task b{font-size:13px;margin-left:6px}
+@media(max-width:760px){.task{grid-template-columns:1fr;gap:8px}.task button{justify-self:start}}

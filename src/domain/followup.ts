@@ -28,7 +28,7 @@ export function followup(p:Visit,all:Visit[],scores:Visit[],records:Visit[],toda
  const priority=new Set(latest.map(h=>h.s.priority)).size>1?'Revisar prioridades del mismo día':latest.length?'P'+latest[0].s.priority:'Sin prioridad'
  const missing=visits.filter(v=>!history.some(h=>h.v.id===v.id)&&
    (['V0','VF'].includes(v.stage)||records.some(r=>r.center===p.center&&r.visit===v.id&&r.data.DMT_CHANGE===true)))
- return {plan,history,priority,missing,next:plan.find(x=>!x.visit),open:visits.filter(v=>!v.closed).length}
+ return {plan,history,priority,missing,next:!plan[0].visit?plan[0]:plan.find(x=>x.pending&&x.max&&today<=x.max)??plan.find(x=>!x.visit),open:visits.filter(v=>!v.closed).length}
 }
 export function indicators(x:Record<string,unknown>){
  const w=Number(x.WEIGHT),h=Number(x.HEIGHT)
