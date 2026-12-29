@@ -19,3 +19,31 @@ describe('Seguimiento ficticio',()=>{
  expect(book.pacientes[1].slice(-2)).toEqual([0,null])
  })
 })
+describe('Trazabilidad del corte',()=>{
+ const center='001'
+ const data={patients:[{center,id:'p',seq:7}],visits:[{center,id:'v',patient:'p',stage:'V0',closed:false}],records:[{center,id:'r',revision:3,visit:'v',section:'Adherencia',data:{DISP_EXPECTED:4,DISP_COLLECTED:0,CONCOMITANT_ADH:'PRIVADO'}}],scores:[]}
+ it('vincula fila, revisión y participante y documenta exclusiones',()=>{
+ const {book}=exportStudy(data,center)
+ expect(book.registros[1].slice(0,6)).toEqual(['001-07','v','V0','r','Adherencia',3])
+ expect(book.diccionario.find(row=>row[0]==='CONCOMITANT_ADH')?.slice(-1)).toEqual([0])
+ expect(book.visitas[1][book.visitas[0].indexOf('disp_pct')]).toBe(0)
+ expect(JSON.stringify(book)).not.toContain('PRIVADO')
+ expect(book.pacientes[1].slice(-3)).toEqual(['Sin VF',0,null])
+ })
+ it('interrumpe una exportación con registros huérfanos',()=>{
+ expect(()=>exportStudy({...data,visits:[]},center)).toThrow('Datos sin visita vinculada')
+ })
+ it('la sintaxis puede distinguir las columnas sin depender de mayúsculas',()=>{
+ for(const [cols] of Object.values(exportStudy(data,center).book))
+ expect(new Set(cols.map(c=>String(c).toUpperCase())).size).toBe(cols.length)
+ })
+})
+it('el resumen SPSS usa los nombres de pacientes y restringe el cambio a pares disponibles',()=>{
+ const {zip,book}=exportStudy({patients:[],visits:[],records:[],scores:[]},'001')
+ const contents=new TextDecoder().decode(zip)
+ expect(contents).toContain('SELECT IF (em_paired_edss = 1).')
+ for(const field of ['complete','paired_edss','pair_status','age','edss_v0','edss_vf','delta_edss']){
+ expect(book.pacientes[0]).toContain(field)
+ expect(contents).toContain('em_'+field)
+ }
+})
