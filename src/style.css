@@ -31,3 +31,6 @@ summary{cursor:pointer;font-weight:650;padding:8px 0}
 .close button,[role=alert]{color:#8f2d18;background:#fff0e8;padding:12px}
 .login button{width:100%;margin:12px 0}
 footer{padding:24px 0;color:#526979;font-size:14px}
+aside[data-discard]{position:sticky;top:0;z-index:3;padding:10px 14px;background:#fff2cf;color:#644300;border-bottom:2px solid #d59b28;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+[inert]{opacity:.55}
+[inert] [inert]{opacity:1}

@@ -24,7 +24,7 @@ export function createSaveGuard() {
       const response = await operation();
       if (response.error) {
         return isNetworkError(response.error.message)
-          ? { kind: 'network_error', message: 'Sin conexión con el servidor: los datos NO se han guardado. Compruebe la conexión y vuelva a intentarlo.' }
+          ? { kind: 'network_error', message: 'Sin confirmación del servidor. Comprueba el registro antes de repetir el guardado.' }
           : { kind: 'rejected', message: response.error.message };
       }
       if (response.data === null || (Array.isArray(response.data) && response.data.length === 0)) {
@@ -33,7 +33,7 @@ export function createSaveGuard() {
       return { kind: 'saved', data: response.data };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      return { kind: 'network_error', message: `Sin conexión con el servidor: los datos NO se han guardado (${message}).` };
+      return { kind: 'network_error', message: `No se pudo confirmar el guardado. Comprueba el registro antes de repetirlo (${message}).` };
     } finally {
       inFlight = false;
     }

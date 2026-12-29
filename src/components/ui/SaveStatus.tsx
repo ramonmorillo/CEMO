@@ -6,7 +6,7 @@ export function SaveStatus({ state }: { state: SaveState }) {
     case 'saving': return <p className="cemo-hint" role="status">Guardando…</p>;
     case 'saved': return <Notice tone="success">Guardado y confirmado por el servidor.</Notice>;
     case 'rejected': return <Notice tone="danger" title="No guardado">{state.message}</Notice>;
-    case 'network_error': return <Notice tone="danger" title="No guardado · error de conexión">{state.message}</Notice>;
+    case 'network_error': return <Notice tone="danger" title="Guardado sin confirmar">{state.message}</Notice>;
     default: return null;
   }
 }
