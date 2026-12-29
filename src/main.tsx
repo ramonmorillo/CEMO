@@ -1,3 +1,4 @@
+import {useDraft} from './lib/useDraft'
 import {useEffect,useState,FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
 import {db,readAll,code,future,download,Row} from './lib/study'
@@ -78,6 +79,7 @@ function Scale({p,v,save}:{p:Row,v:Row,save:Save}){
 function Workspace(){
  const [data,set]=useState<Record<string,Row[]>>(),[center,C]=useState(''),[pid,P]=useState(''),[vid,V]=useState(''),[tab,T]=useState('Panel'),[section,S]=useState(''),[edit,E]=useState(''),[err,msg]=useState(''),[nonce,N]=useState(0)
  const guard=useSave()
+ const draft=useDraft(guard.saving)
  async function refresh(){const d=await readAll();set(d);C(c=>c||d.centers[0]?.center||'');return d}
  useEffect(()=>{refresh().catch(e=>msg(e.message))},[])
  function go(t:string){T(t);msg('');guard.reset();S('');E('')}
@@ -90,7 +92,7 @@ function Workspace(){
  if(old?.revision)req=req.eq('revision',old.revision)
  return await req.select().single()
  },async r=>{try{
- await refresh();N(i=>i+1);E('')
+ draft.clear();await refresh();N(i=>i+1);E('')
  if(table==='patients'){P(r.id);V('');T('Ficha')}
  if(table==='visits'){V(r.id);S('')}
  after?.(r)
@@ -111,8 +113,10 @@ function Workspace(){
  const actions=data.records.filter(r=>r.center===center&&r.data.ACTION)
  const findScore=(id:string)=>visits.filter(v=>v.patient===id).map(v=>scores.find(s=>s.visit===v.id)).filter(Boolean).slice(-1)[0]
  async function out(excel:boolean){try{await download(await refresh(),center,excel)}catch{msg('Exportación interrumpida. Verifica la conexión y los permisos.')}}
- return <fieldset disabled={guard.saving}><nav>{['Panel','Nuevo candidato','Calidad','Exportar'].map(x=><button className={x===tab?'':'soft'} key={x} onClick={()=>go(x)}>{x}</button>)}<select aria-label="Centro" value={center} onChange={e=>{C(e.target.value);P('');V('');go('Panel')}}>{data.centers.map(c=><option value={c.center} key={c.center}>{c.center} · {c.label}</option>)}</select></nav>
- <SaveStatus state={guard.state}/>{err&&<p role="alert">{err}</p>}
+ return <fieldset key={draft.version} onChangeCapture={draft.change} disabled={guard.saving}>
+ {draft.dirty&&<aside data-discard="" role="status">{guard.saving?'Guardando…':'Cambios pendientes. Guarda el formulario o descarta los cambios antes de continuar.'}
+ <button type="button" className="soft" onClick={()=>{draft.discard()}}>Descartar cambios</button></aside>}<nav>{['Panel','Nuevo candidato','Calidad','Exportar'].map(x=><button className={x===tab?'':'soft'} key={x} onClick={()=>go(x)}>{x}</button>)}<select aria-label="Centro" value={center} onChange={e=>{C(e.target.value);P('');V('');go('Panel')}}>{data.centers.map(c=><option value={c.center} key={c.center}>{c.center} · {c.label}</option>)}</select></nav>
+ {(!draft.dirty||guard.state.kind!=='saved')&&<SaveStatus state={guard.state}/>}{err&&<p role="alert">{err}</p>}
  {tab==='Panel'&&<><small>COHORTE DEL CENTRO · OBJETIVO MULTICÉNTRICO 136</small><h1>Seguimiento del estudio</h1>
  <div className="metrics">{[['Participantes',patients.length],['Visitas abiertas',visits.filter(v=>!v.closed).length],['Actuaciones',actions.length],['Finalizadas',visits.filter(v=>v.stage==='VF'&&v.closed).length]].map(([l,x])=><article key={l}><small>{l}</small><h1>{x}</h1></article>)}</div>
  <article><h2>Participantes</h2>{!patients.length&&<p>Aún no hay casos. Selecciona «Nuevo candidato» para empezar.</p>}
@@ -137,7 +141,10 @@ function Workspace(){
  {section==='Cuestionarios'&&<p>{forms.disabled.join(' · ')}. Desactivados hasta confirmar versiones y permisos de uso. Evaluación independiente de experiencia y satisfacción.</p>}
  {sections.includes(section)&&<><h3>{section}</h3>{matches.map(r=><div className="summary" key={r.id}>{Object.entries(r.data).map(([k,x])=><span key={k}>{labels[k]} · <b>{x===true?'Sí':x===false?'No':String(x)}</b> </span>)}{!closed&&<button onClick={()=>E(edit===r.id?'':r.id)}>{edit===r.id?'Cancelar edición':'Editar'}</button>}</div>)}
  {!closed&&(!matches.length||repeat||row)&&<Entry key={section+nonce+edit} v={v} section={section} row={row} save={save}/>}</>}
- {!closed&&<div className="close"><button onClick={()=>{if(confirm('¿Cerrar la visita? Quedará bloqueada. Los campos ausentes permanecerán sin dato.'))void save('visits',{closed:true},undefined,v)}}>Cerrar visita</button></div>}</article>}</>}
+ {!closed&&<div className="close"><h3>Revisión antes del cierre · {v.stage}</h3>
+ <p>{score?'CMO confirmado · P'+score.priority:'Sin estratificación en esta visita'} · {records.length} registros guardados</p>
+ <p>Secciones sin registros (según proceda) · {sections.filter(t=>!records.some(r=>r.section===t)).join(', ')||'Ninguna'}</p>
+ <p>El cierre es irreversible. Los campos vacíos seguirán sin dato.</p><button onClick={()=>{if(confirm('¿Cerrar definitivamente '+v.stage+' de '+code(p)+' del '+v.happened+'?'))void save('visits',{closed:true},undefined,v)}}>Cerrar visita</button></div>}</article>}</>}
  </fieldset>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
