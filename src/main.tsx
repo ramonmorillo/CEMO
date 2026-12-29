@@ -8,7 +8,7 @@ import {db,readAll,code,download,Row} from './lib/study'
 import {useSave} from './lib/useSave'
 import {SaveStatus} from './components/ui/SaveStatus'
 import {model,adultForm,clinicalForm,stratify} from './domain/forms'
-import forms from './domain/forms.json'
+import {Questionnaires,AccessNotice,Review} from './components/Review'
 import {labels} from './domain/labels'
 import './style.css'
 
@@ -125,7 +125,7 @@ function Workspace(){
  }catch{msg('Guardado confirmado. No se pudo actualizar la vista. Recarga antes de continuar.');set(undefined)}})
  }
  if(!data)return <p>{err||'Cargando centros…'}</p>
- if(!data.centers.length)return <article>Tu cuenta no tiene acceso clínico a centros de CEMO. Consulta al coordinador.</article>
+ if(!data.centers.length)return <AccessNotice/>
  const patients=data.patients.filter(r=>r.center===center).sort((a,b)=>a.seq-b.seq)
  const visits=data.visits.filter(r=>r.center===center).sort((a,b)=>a.happened.localeCompare(b.happened))
  const scores=data.scores.filter(r=>r.center===center)
@@ -184,14 +184,15 @@ function Workspace(){
  <p>Sin identificadores personales. Solo información ficticia.</p>
  {['CMO',...sections,'Cuestionarios'].map(t=><button key={t} className={section===t?'':'soft'} onClick={()=>{S(t);E('');guard.reset()}}>{t}{(t==='CMO'?score:records.some(r=>r.section===t))?' ✓':''}</button>)}
  {section==='CMO'&&(score?<><h2>P{score.priority} · {score.total} puntos {score.automatic?'· Automática':''}</h2><details><summary>{score.version}</summary>{model.variables.map(x=><p key={x.code}>{x.label} · {x.options.find(o=>o.value===score.answers[x.code])?.label}</p>)}</details></>:closed?'Sin evaluación':<Scale p={p} v={v} save={save}/>)}
- {section==='Cuestionarios'&&<p>{forms.disabled.join(' · ')}. Desactivados hasta confirmar versiones y permisos de uso. Evaluación independiente de experiencia y satisfacción.</p>}
+ {section==='Cuestionarios'&&<Questionnaires stage={v.stage}/>}
  {sections.includes(section)&&<><h3>{section}</h3>{matches.map(r=><div className="summary" key={r.id}>{Object.entries(r.data).map(([k,x])=><span key={k}>{labels[k]} · <b>{x===true?'Sí':x===false?'No':String(x)}</b> </span>)}{!closed&&<button onClick={()=>E(edit===r.id?'':r.id)}>{edit===r.id?'Cancelar edición':'Editar'}</button>}</div>)}
  {!closed&&(!matches.length||repeat||row)&&<Entry key={section+nonce+edit} v={v} section={section} row={row} save={save}/>}</>}
+ {v.closed&&<Review key={v.id} visit={v} subject={code(p)} records={records} score={score} withdrawn={!!p.withdrawn}/>}
  {!closed&&<div className="close"><h3>Revisión antes del cierre · {v.stage}</h3>
   {current?.missing.includes(v)&&<p>Revisar la estratificación CMO antes de cerrar esta visita.</p>}
  <p>{score?'CMO confirmado · P'+score.priority:'Sin estratificación en esta visita'} · {records.length} registros guardados</p>
  <p>Secciones sin registros (según proceda) · {sections.filter(t=>!records.some(r=>r.section===t)).join(', ')||'Ninguna'}</p>
- <p>El cierre es irreversible. Los campos vacíos seguirán sin dato.</p><button onClick={()=>{if(confirm('¿Cerrar definitivamente '+v.stage+' de '+code(p)+' del '+v.happened+'?'))void save('visits',{closed:true},undefined,v)}}>Cerrar visita</button></div>}</article>}</>}
+ <p>El cierre es irreversible. Los campos vacíos seguirán sin dato. La firma de revisión se registra por separado.</p><button onClick={()=>{if(confirm('¿Cerrar definitivamente '+v.stage+' de '+code(p)+' del '+v.happened+'?'))void save('visits',{closed:true},undefined,v)}}>Cerrar visita</button></div>}</article>}</>}
  </fieldset></>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
