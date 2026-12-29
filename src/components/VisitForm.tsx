@@ -1,8 +1,8 @@
 import {useState} from 'react'
 import {calendar} from '../domain/followup'
-export function VisitForm({start,existing,submit}:{start:string,existing:string[],submit:(fields:Record<string,string>)=>void}){
+export function VisitForm({start,existing,submit,preferred}:{preferred?:string,start:string,existing:string[],submit:(fields:Record<string,string>)=>void}){
  const choices=calendar(start).filter(x=>existing.length? !existing.includes(x.stage):x.stage==='V0')
- const [stage,set]=useState(choices[0]?.stage??'EXTRA')
+ const [stage,set]=useState(choices.find(x=>x.stage===preferred)?.stage??choices[0]?.stage??'EXTRA')
  const item=choices.find(x=>x.stage===stage)
  return <form className="line" onSubmit={e=>{e.preventDefault();submit(Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>)}}>
  <label>Visita<select name="stage" value={stage} onChange={e=>set(e.target.value)}>
