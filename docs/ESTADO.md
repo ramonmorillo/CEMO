@@ -1,5 +1,5 @@
-# CEMO · Parada 2 · 29/12/2026
-Rama fase-1-2-validacion. Base aislada y migración local. Sin despliegue. Esperar autorización antes de aplicar en multiCMO y repetir inventario antes y después. No publicar hasta parada 3.
+# CEMO · Fase 3 en desarrollo · 29/12/2026
+PR 1 integrado. Migración cemo_validation_20261229 registrada en multiCMO. Ocho tablas con RLS activa. Sin usuarios al comprobar. No reinstalar. Sin publicación.
 ## Decisiones para simulación
 FISEVI, 136 participantes, Valme 001 y Reina Sofía de Murcia 002, ampliable. Reclutamiento 01/02–30/04/2027. Referencias V0, semanas 1–4, 12, 24 y 36, final al año ±28 días, contactos adicionales. Sin tolerancias inventadas para controles intermedios. Protocolo pp. 8–9, 15–21 y decisiones del investigador.
 Consentimiento escrito, decisión de conservación, retirada, elegibilidad desde 18 años con apoyo, subgrupo naïve. Registro identificativo siempre externo. El límite de 99 altas por centro requiere revisión si se prevé superarlo. La retirada bloquea nuevas entradas, sin borrar datos.
@@ -7,9 +7,11 @@ CMO-EM según MAPEX pp. 12–18. Edades excluyentes, etnia incluida para simulac
 ## Reproducción
 Generar con node scripts/generate.mjs desde src/domain/spec.json y scripts/schema.sql. Los JSON de campos y visitas son definiciones de formulario, no pantallas. Los campos sin rango documentado quedan pendientes. Faltan validaciones de coherencia clínica, resultados derivados y reglas definitivas de cierre. Cierre técnico irreversible por IP o investigador, sin exigir cumplimentación total. Evaluador sin lectura clínica hasta habilitar circuitos independientes. Registro de permisos por estudio en esquema aislado. No instalar infraestructura global.
 Pruebas con npm test y bash scripts/test-db.sh en PostgreSQL 17 vacío local, puerto 55439, usuario de prueba PGUSER. Auth simulado y transacción revertida. Sin depender de otros repositorios. Sin conexión de la web durante las pruebas.
-## Instalación pendiente
+## Referencia histórica de instalación
 Comprobar el proyecto devuelto por el conector con scripts/target.mjs y usar exclusivamente el project_id y consulta devueltos en una transacción de migración. No enviar SQL suelto. El parámetro local por sí solo no autentica el destino. Si hay colisión, detenerse. La migración no toca otros objetos. Sin altas de usuarios. Ante fallo revertir la transacción. Tras instalar, scripts/pause.sql desactiva membresías del estudio y conserva su auditoría. Reactivar solo las autorizadas previamente.
-## Fase 3
+## Alcance de fase 3
 Pantallas, pacientes ficticios, consentimientos y versiones, visitas, reestratificación, revisiones y firma, evaluador independiente, medicación y búsqueda CIMA propia previa autorización, panel, controles y exportaciones. Mantener IEXPAC, EVASAF, EQ-5D-3L y Morisky-Green inactivos hasta versiones y licencias verificadas. No recoger identificadores en texto libre.
 ## Antes de uso real, todo pendiente
 Conciliar dictamen y documentación, sustitución de plataforma y modificaciones de selección, muestra, evaluadores y fechas. Confirmar conformidades de centros, DPD, contrato y evaluación de impacto si procede, licencias, plan de análisis, permisos, límites y pausas del plan gratuito, restauración ensayada y revisión técnica independiente.
+## Verificación y siguiente paso
+Compilación local con clave simulada, 31 pruebas de aplicación y recorrido Chromium con Auth y REST simulados desde acceso hasta ZIP de 12 archivos. Sin validación de la sesión real, permisos efectivos, SPSS ni Excel de escritorio. Crear accesos de prueba autorizados y repetir por centro. Completar firma, revisión independiente y validación de calidad antes de parada 3. Confirmar autorización de CIMA antes de despliegue. Mantener sin publicar.
