@@ -1,3 +1,4 @@
+import {calendar,indicators} from '../domain/followup'
 import {client} from './supabase'
 import {buildZip} from './zip'
 import {writeCsv,STANDARD_DIALECT} from './csv'
@@ -22,12 +23,7 @@ export async function readAll(){
 }
 export function code(p:Row){return p.center+'-'+String(p.seq).padStart(2,'0')}
 export function future(start:string){
- const d=new Date(start+'T12:00Z')
- const date=(n:number)=>new Date(+d+n*86400000).toISOString().slice(0,10)
- const weeks=[12,24,36].map(n=>['S'+n,date(n*7)])
- const early=[date(7),date(28)]
- d.setUTCFullYear(d.getUTCFullYear()+1)
- return [['S1-4',early.join(' — ')],...weeks,['VF',date(-28)+' — '+date(28)]]
+ return calendar(start).slice(1).map(x=>[x.stage,x.max?x.min+' — '+x.max:x.target])
 }
 export function exportStudy(s:Record<string,Row[]>,center:string){
  const patients=s.patients.filter(p=>p.center===center)
@@ -56,7 +52,7 @@ EXECUTE.\n`)
  const rr=records.filter(r=>r.visit===v.id)
  const values=Object.assign({},...rr.filter(r=>!['Medicación','Seguridad','Actuación','Recursos'].includes(r.section)).map(r=>r.data))
  const sc=scores.find(r=>r.visit===v.id)
- return {...values,subject:id(v),visit:v.id,stage:v.stage,happened:v.happened,channel:v.channel,scheduled:v.scheduled,closed:v.closed,actions:rr.filter(r=>r.section==='Actuación'&&r.data.ACTION).length,drugs:rr.filter(r=>r.section==='Medicación'&&r.data.DRUG).length,bmi:values.WEIGHT&&values.HEIGHT?values.WEIGHT/(values.HEIGHT/100)**2:null,score:sc?.total,priority:sc?.priority,version:sc?.version}
+ return {...values,subject:id(v),visit:v.id,stage:v.stage,happened:v.happened,channel:v.channel,scheduled:v.scheduled,closed:v.closed,actions:rr.filter(r=>r.section==='Actuación'&&r.data.ACTION).length,drugs:rr.filter(r=>r.section==='Medicación'&&r.data.DRUG).length,bmi:indicators(values).bmi,score:sc?.total,priority:sc?.priority,version:sc?.version}
  })
  const single=clinical.filter(f=>!['Medicación','Seguridad','Actuación','Recursos'].includes(f.section))
  dataset('visitas',['subject','visit','stage','happened','channel','scheduled','closed','actions','drugs','bmi','score','priority','version',...single.map(f=>f.code)],flat,['scheduled','closed','actions','drugs','bmi','score','priority',...numeric])
