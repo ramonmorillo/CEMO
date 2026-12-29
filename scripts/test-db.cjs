@@ -49,6 +49,36 @@ async function run(){
  for(const date of ['2028-01-04','2028-02-29']){await q('savepoint vf');await q(visit('VF',date));n++;await q('rollback to vf')}
  await deny(visit('S1-4','2027-02-07'),/Fecha incompatible/)
  await q(visit('S1-4','2027-02-08'))
+ // Contrato fijo de simulación, independiente de la generación de formularios.
+ const contract=require('../tests/contract.json')
+ const fields=require('../src/domain/fields.json')
+ await q('savepoint coverage')
+ for(const [stage,date] of Object.entries({S12:'2027-04-26',S24:'2027-07-19',S36:'2027-10-11',VF:'2028-02-01',EXTRA:'2027-02-12'})){
+   await q(visit(stage,date))
+ }
+ const stages=await q("select id,stage from cemo_visits")
+ assert.equal(stages.length,7)
+ let allowed=0,blocked=0
+ for(const {id,stage} of stages){
+  const expected=Object.entries(contract).filter(([k])=>k==='*'||k.split(' ').includes(stage)).flatMap(([,codes])=>codes.split(' '))
+  for(const f of fields){
+   const value=f.type==='bool'?false:f.type==='texto'?'SIM':f.type.includes('/')?f.type.split('/')[0]:f.type==='año'?2020:1
+   const sql="insert into cemo_records(center,visit,section,data) values('001','"+id+"','"+f.section+"','"+JSON.stringify({[f.code]:value})+"') returning data"
+   if(expected.includes(f.code)){
+    await q('savepoint fieldcheck')
+    assert.deepEqual((await q(sql))[0].data,{[f.code]:value})
+    await q('rollback to fieldcheck;release fieldcheck')
+    allowed++;n++
+   }else{
+    await deny(sql,/no rows/)
+    await q('release test')
+    blocked++
+   }
+  }
+ }
+ assert.deepEqual([allowed,blocked],[192,256])
+ console.log({allowed,blocked})
+ await q('rollback to coverage')
  const record=`insert into cemo_records(center,visit,section,data) values('001','${v}','Exploración','{"WEIGHT":70}')`
  await deny(record.replace('70','-1'),/Valor inválido/)
  await deny(record.replace('WEIGHT','NHC'),/no rows/)
