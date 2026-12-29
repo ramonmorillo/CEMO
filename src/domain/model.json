@@ -1,0 +1,553 @@
+{
+  "version": "EM-validation-1",
+  "maxScore": 52,
+  "thresholds": {
+    "priority1Min": 18,
+    "priority2Min": 11
+  },
+  "blocks": [
+    {
+      "code": "A",
+      "label": "Demografía",
+      "max": 6
+    },
+    {
+      "code": "B",
+      "label": "Clínica",
+      "max": 22
+    },
+    {
+      "code": "C",
+      "label": "Tratamiento",
+      "max": 17
+    },
+    {
+      "code": "D",
+      "label": "Entorno",
+      "max": 7
+    }
+  ],
+  "variables": [
+    {
+      "code": "A01",
+      "label": "Situación gestacional",
+      "block": "A",
+      "group": "A",
+      "options": [
+        {
+          "label": "ninguna",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "embarazo",
+          "value": "1",
+          "points": 0,
+          "forcePriority": 1
+        },
+        {
+          "label": "lactancia",
+          "value": "2",
+          "points": 0,
+          "forcePriority": 1
+        },
+        {
+          "label": "deseo en próximo año",
+          "value": "3",
+          "points": 0,
+          "forcePriority": 1
+        }
+      ]
+    },
+    {
+      "code": "A02",
+      "label": "Edad actual",
+      "block": "A",
+      "group": "A",
+      "options": [
+        {
+          "label": "16–65",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "mayor de 65",
+          "value": "1",
+          "points": 1
+        },
+        {
+          "label": "menor de 16",
+          "value": "2",
+          "points": 3
+        }
+      ]
+    },
+    {
+      "code": "A03",
+      "label": "Edad de debut",
+      "block": "A",
+      "group": "A",
+      "options": [
+        {
+          "label": "20–40",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "menor de 20",
+          "value": "1",
+          "points": 1
+        },
+        {
+          "label": "mayor de 40",
+          "value": "2",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "code": "A04",
+      "label": "Varón",
+      "block": "A",
+      "group": "A",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "code": "A05",
+      "label": "Etnia no caucásica",
+      "block": "A",
+      "group": "A",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "code": "B01",
+      "label": "Forma progresiva",
+      "block": "B",
+      "group": "B",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 2
+        }
+      ]
+    },
+    {
+      "code": "B02",
+      "label": "Evolución superior a 20 años",
+      "block": "B",
+      "group": "B",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 2
+        }
+      ]
+    },
+    {
+      "code": "B03",
+      "label": "Demora de tratamiento superior a dos años desde síntomas",
+      "block": "B",
+      "group": "B",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 2
+        }
+      ]
+    },
+    {
+      "code": "B04",
+      "label": "Brotes o nuevas lesiones en el último año",
+      "block": "B",
+      "group": "B",
+      "options": [
+        {
+          "label": "ninguno",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "uno",
+          "value": "1",
+          "points": 1
+        },
+        {
+          "label": "dos",
+          "value": "2",
+          "points": 2
+        },
+        {
+          "label": "más de dos",
+          "value": "3",
+          "points": 3
+        }
+      ]
+    },
+    {
+      "code": "B05",
+      "label": "Aumento EDSS de al menos un punto en el último año",
+      "block": "B",
+      "group": "B",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 2
+        }
+      ]
+    },
+    {
+      "code": "B06",
+      "label": "Empeoramiento cognitivo documentado anual",
+      "block": "B",
+      "group": "B",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 2
+        }
+      ]
+    },
+    {
+      "code": "B07",
+      "label": "Comorbilidad neurológica o psiquiátrica",
+      "block": "B",
+      "group": "B",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "code": "B08",
+      "label": "Otra comorbilidad del modelo",
+      "block": "B",
+      "group": "B",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "code": "B09",
+      "label": "Enfermedad oncohematológica activa",
+      "block": "B",
+      "group": "B",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 2
+        }
+      ]
+    },
+    {
+      "code": "B10",
+      "label": "Dos o más comorbilidades",
+      "block": "B",
+      "group": "B",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 2
+        }
+      ]
+    },
+    {
+      "code": "B11",
+      "label": "Empeoramiento de esfínteres, espasticidad o fatiga",
+      "block": "B",
+      "group": "B",
+      "options": [
+        {
+          "label": "ninguno",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "uno",
+          "value": "1",
+          "points": 1
+        },
+        {
+          "label": "dos",
+          "value": "2",
+          "points": 2
+        },
+        {
+          "label": "tres",
+          "value": "3",
+          "points": 3
+        }
+      ]
+    },
+    {
+      "code": "C01",
+      "label": "Huella inmunológica previa",
+      "block": "C",
+      "group": "C",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "code": "C02",
+      "label": "Inmunosupresión actual",
+      "block": "C",
+      "group": "C",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 2
+        }
+      ]
+    },
+    {
+      "code": "C03",
+      "label": "Efectos adversos",
+      "block": "C",
+      "group": "C",
+      "options": [
+        {
+          "label": "ninguno",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "leves o moderados",
+          "value": "1",
+          "points": 1
+        },
+        {
+          "label": "graves",
+          "value": "2",
+          "points": 3
+        }
+      ]
+    },
+    {
+      "code": "C04",
+      "label": "Sospecha de adherencia subóptima",
+      "block": "C",
+      "group": "C",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 3
+        }
+      ]
+    },
+    {
+      "code": "C05",
+      "label": "Más de cinco medicamentos crónicos",
+      "block": "C",
+      "group": "C",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "code": "C06",
+      "label": "Medicamento de alto riesgo ISMP",
+      "block": "C",
+      "group": "C",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 4
+        }
+      ]
+    },
+    {
+      "code": "C07",
+      "label": "Cambio en el último año",
+      "block": "C",
+      "group": "C",
+      "options": [
+        {
+          "label": "ninguno",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "preferencia o tolerancia",
+          "value": "1",
+          "points": 1
+        },
+        {
+          "label": "ineficacia o seguridad",
+          "value": "2",
+          "points": 3
+        }
+      ]
+    },
+    {
+      "code": "D01",
+      "label": "Tabaquismo activo",
+      "block": "D",
+      "group": "D",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 2
+        }
+      ]
+    },
+    {
+      "code": "D02",
+      "label": "Condiciones socioeconómicas desfavorables",
+      "block": "D",
+      "group": "D",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 3
+        }
+      ]
+    },
+    {
+      "code": "D03",
+      "label": "Dificultades de comprensión de pautas",
+      "block": "D",
+      "group": "D",
+      "options": [
+        {
+          "label": "No",
+          "value": "0",
+          "points": 0
+        },
+        {
+          "label": "Sí",
+          "value": "1",
+          "points": 2
+        }
+      ]
+    }
+  ]
+}
