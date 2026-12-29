@@ -62,3 +62,13 @@ nav select{font-size:14px}
 .warn{padding:4px 9px;border-radius:6px}
 @media(max-width:950px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.person{display:flex;align-items:center;flex-wrap:wrap}.person span:last-child{flex-basis:100%}}
 @media(max-width:600px){header{gap:6px}header span{order:3;flex-basis:100%}main{margin:14px auto}nav select{width:100%}nav button{font-size:14px;margin:0;padding:9px}.metrics{gap:6px}.metrics article{padding:13px}.metrics article:after{display:none}.metrics small{font-size:13px}.participants>button{margin:3px;padding:7px 10px}.headline{margin:15px 0}}
+.journey .scroll{overflow-x:auto}
+.journey table{border-collapse:collapse;width:100%;text-align:left;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.journey td,.journey th{border-bottom:1px solid #e0eaef;padding:8px 12px}
+.journey thead{background:#edf5f6;color:#195665}
+.journey p,.audit{font-size:15px;color:#425969}
+.audit{padding:16px 0;border-top:1px solid #d5e3e7}
+.audit button{font-size:14px}
+.audit div button:not(:first-child),.person button.warn{background:#fff1d5;color:#754407}
+.audit div button:hover,.person button.warn:hover{background:#16485d;color:white}
+#visit-detail,#patient-title,.audit{scroll-margin:20px}
