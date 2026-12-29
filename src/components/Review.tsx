@@ -8,7 +8,7 @@ export function Questionnaires({stage}:{stage:string}){
  return <section><h3>Cuestionarios · {stage}</h3>
  {planned.length?<><p>{planned.join(' · ')}</p>
  <p>Recogida desactivada hasta verificar versiones y permisos de uso. No se contabiliza como respuesta ausente.</p></>:<p>Sin cuestionarios previstos en esta visita.</p>}
- {stage==='V0'&&<p>IEXPAC inicial pendiente de aclaración. La página 15 indica equipo externo y la 16 menciona al farmacéutico de inclusión.</p>}
+ {['V0','VF'].includes(stage)&&<p>IEXPAC · administración por una persona externa al equipo investigador, tanto al inicio como al final.</p>}
  {stage==='VF'&&<p>Experiencia y satisfacción finales pendientes de evaluación independiente. El cierre clínico no equivale a su cumplimentación.</p>}
  </section>
 }
@@ -22,7 +22,7 @@ export function AccessNotice(){
  },[])
  return evaluator?<article><h2>Evaluación independiente</h2>
  <p>Acceso restringido. No se muestran historias, prioridades, tratamientos ni exportaciones.</p>
- <p>La recogida de cuestionarios sigue desactivada. No hay evaluaciones habilitadas.</p></article>:
+ <p>IEXPAC basal y final a cargo de una persona externa al equipo investigador. La recogida de cuestionarios sigue desactivada. No hay evaluaciones habilitadas.</p></article>:
  <article>Tu cuenta no tiene acceso clínico a centros de CEMO. Consulta al coordinador.</article>
 }
 

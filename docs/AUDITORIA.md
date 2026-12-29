@@ -2,7 +2,9 @@
 
 **Dictamen técnico provisional.** La recogida clínica estructurada se puede ensayar con casos ficticios. El cuaderno todavía no permite evaluar el objetivo principal. El calendario probado es el de simulación acordado, con decisiones que requieren conciliación documental.
 
-## Prioridades antes de la validación conectada
+## Decisiones posteriores a la auditoría
+Se adoptan [los criterios de validación y análisis](ANALISIS.md). CEMO será la plataforma única. IEXPAC se administrará por personal externo en ambas visitas. Se aplican 12 meses ±28 días y edad superior a 18 años cumplidos. La tabla conserva los hallazgos del corte anterior para trazabilidad.
+## Hallazgos iniciales
 
 | Prioridad | Fuente | Hallazgo | Decisión pendiente |
 |---|---|---|---|

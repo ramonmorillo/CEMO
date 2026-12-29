@@ -1,3 +1,4 @@
+import {followupQuality} from '../domain/analysis'
 import {contextNotes,sourcePage} from '../domain/trace'
 import {labels} from '../domain/labels'
 import {calendar,indicators} from '../domain/followup'
@@ -62,13 +63,13 @@ EXECUTE.\n`)
  })
  const single=clinical.filter(f=>!['Medicación','Seguridad','Actuación','Recursos'].includes(f.section))
  dataset('visitas',['subject','visit','stage','happened','channel','scheduled','closed','actions','drugs','bmi','disp_pct','score','priority','version',...single.map(f=>f.code)],flat,['scheduled','closed','actions','drugs','bmi','disp_pct','score','priority',...numeric])
- dataset('pacientes',['subject','age','enrolled','signed_on','future_use','withdrawn','included','complete','edss_v0','edss_vf','pair_status','paired_edss','delta_edss'],patients.map(p=>{
+ dataset('pacientes',['subject','age','enrolled','signed_on','future_use','withdrawn','included','complete','age_eligible','vf_window','missing_stages','open_stages','planned_closed','review_withdrawal','edss_v0','edss_vf','pair_status','paired_edss','delta_edss'],patients.map(p=>{
  const vv=flat.filter(v=>v.subject===code(p))
  const a=vv.find(v=>v.stage==='V0'),b=vv.find(v=>v.stage==='VF')
  const pair=a?.EDSS!=null&&b?.EDSS!=null&&!!a.closed&&!!b.closed
- return {...p,subject:code(p),included:1,complete:!!b?.closed,edss_v0:a?.EDSS,edss_vf:b?.EDSS,
+ return {...p,...followupQuality(p,visits),subject:code(p),included:1,complete:!!b?.closed,edss_v0:a?.EDSS,edss_vf:b?.EDSS,
  pair_status:!a?'Sin V0':!b?'Sin VF':!a.closed||!b.closed?'Visita abierta':!pair?'EDSS ausente':'Par disponible',paired_edss:pair,delta_edss:pair?b.EDSS-a.EDSS:null}
- }),['age','future_use','included','complete','edss_v0','edss_vf','paired_edss','delta_edss'])
+ }),['age','future_use','included','complete','age_eligible','vf_window','planned_closed','review_withdrawal','edss_v0','edss_vf','paired_edss','delta_edss'])
  function trace(r:Row){
  const v=byVisit.get(r.visit)!
  return {subject:id(v),visit:r.visit,stage:v.stage,record_id:r.id}
@@ -88,7 +89,7 @@ EXECUTE.\n`)
  dataset('cobertura',['stage','code','included','no_visit','visits','open_visits','observed','blank'],coverage,
  ['included','no_visit','visits','open_visits','observed','blank'])
  dataset('control',['center_code','export_utc','format_version','model_version','patients','visits','records','scores','edss_pairs','withdrawals'],[{
- center_code:'C'+center,export_utc:stamp,format_version:'CEMO-2.1',model_version:model.version,
+ center_code:'C'+center,export_utc:stamp,format_version:'CEMO-2.2',model_version:model.version,
  patients:patients.length,visits:visits.length,records:records.length,scores:scores.length,
  edss_pairs:book.pacientes.slice(1).filter(row=>row[row.length-2]===1).length,
  withdrawals:patients.filter(p=>p.withdrawn).length
@@ -98,7 +99,7 @@ EXECUTE.\n`)
  add('resumen_pacientes.sps',[
  '* Ejecutar tras pacientes.sps en la misma sesión. Solo descripción técnica del corte.',
  'DATASET ACTIVATE em_pacientes.',
- 'FREQUENCIES VARIABLES=em_complete em_paired_edss em_pair_status.',
+ 'FREQUENCIES VARIABLES=em_age_eligible em_vf_window em_planned_closed em_review_withdrawal em_complete em_paired_edss em_pair_status.',
  'DESCRIPTIVES VARIABLES=em_age em_edss_v0 em_edss_vf /STATISTICS=MEAN STDDEV MIN MAX.',
  'TEMPORARY.',
  'SELECT IF (em_paired_edss = 1).',
@@ -106,10 +107,13 @@ EXECUTE.\n`)
  ].join('\n')+'\n')
  add('modelo.json',JSON.stringify(model,null,2))
  add('LEEME.txt',[
- 'CEMO-2.1 · Solo simulación · Centro '+center+' · '+stamp,
+ 'CEMO-2.2 · Solo simulación · Centro '+center+' · '+stamp,
  'SPSS: establece la carpeta extraída como directorio de trabajo. Ejecuta las sintaxis de importación con sus CSV homónimos. Para descriptivos ejecuta pacientes.sps y luego resumen_pacientes.sps en la misma sesión. Variables con prefijo em_.',
  'subject enlaza pacientes y visitas. visit enlaza registros y prioridad. record_id identifica la fila. revision es la versión actual, no el historial.',
  'Vacío = ausente. Booleanos 1 sí, 0 no. Fechas ISO. exported=0 indica exclusión de texto libre. Los instrumentos desactivados no se exportan.',
+ 'age_eligible = edad al incluir superior a 18 años cumplidos. vf_window = final a 12 meses ±28 días. Sin fecha final se deja vacío.',
+ 'planned_closed cuenta las seis etapas previstas cerradas. missing_stages incluye etapas futuras y open_stages visitas aún abiertas. Se excluyen contactos adicionales de estos recuentos.',
+ 'review_withdrawal señala retirada para revisión. Ningún indicador asigna por sí solo la población por protocolo.',
  'complete indica VF cerrada. paired_edss requiere V0 y VF cerradas con EDSS. delta_edss = VF menos V0. No define elegibilidad analítica.',
  'La retirada se identifica en withdrawn. Revisar consentimiento y destino de datos antes de analizar. No se aplica exclusión automática.',
  'Consulta note en diccionario. No agrupar dosis, valores de seguridad o intensidad de fatiga sin validar el contexto y las unidades en origen.',

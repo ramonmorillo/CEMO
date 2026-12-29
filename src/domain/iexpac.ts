@@ -11,7 +11,7 @@ export function validateIexpacResponses(responses: Record<string, unknown>): str
   const errors: string[] = [];
   for (const [key, value] of Object.entries(responses)) {
     const item = Number(key);
-    if (!/^\d+$/.test(key) || item < 1 || item > IEXPAC_ITEMS) errors.push(`Ítem ${key} inexistente.`);
+    if (!/^\d+$/.test(key) || String(item) !== key || item < 1 || item > IEXPAC_ITEMS) errors.push(`Ítem ${key} inexistente.`);
     else if (typeof value !== 'number' || !Number.isInteger(value) || value < IEXPAC_MIN || value > IEXPAC_MAX) errors.push(`Ítem ${key}: respuesta fuera de rango.`);
   }
   return errors;
@@ -38,8 +38,20 @@ export type PairedIexpac = { baseline: number | null; final: number | null; diff
 
 /** Diferencia individual final − basal; solo con ambas puntuaciones válidas. Descriptiva, no causal. */
 export function pairIexpac(baseline: number | null | undefined, final: number | null | undefined): PairedIexpac {
-  const b = typeof baseline === 'number' ? baseline : null;
-  const f = typeof final === 'number' ? final : null;
+  const b = typeof baseline === 'number' && Number.isFinite(baseline) && baseline >= 0 && baseline <= 10 ? baseline : null;
+  const f = typeof final === 'number' && Number.isFinite(final) && final >= 0 && final <= 10 ? final : null;
   if (b === null || f === null) return { baseline: b, final: f, difference: null, paired: false };
   return { baseline: b, final: f, difference: Math.round((f - b) * 10000) / 10000, paired: true };
+}
+
+// Simulación estadística. Comparar las sumas evita rangos distintos por redondeo.
+export function compareExternalIexpac(
+  baseline:Record<string,number>, final:Record<string,number>
+){
+ const a=scoreIexpac(baseline),b=scoreIexpac(final)
+ const pair=pairIexpac(a.global,b.global)
+ if(a.sum===null||b.sum===null)return {...pair,deltaSum:null,direction:null}
+ const deltaSum=b.sum-a.sum
+ return {...pair,deltaSum,difference:10*deltaSum/44,
+   direction:deltaSum===0?'estable':deltaSum>0?'aumento':'descenso'}
 }
