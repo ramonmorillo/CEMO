@@ -1,3 +1,4 @@
+import {contextNotes,sourcePage} from '../domain/trace'
 import {labels} from '../domain/labels'
 import {calendar,indicators} from '../domain/followup'
 import {client} from './supabase'
@@ -76,9 +77,18 @@ EXECUTE.\n`)
  dataset('registros',[...links,'section','revision',...clinical.map(f=>f.code)],records.map(r=>({...r.data,...trace(r),section:r.section,revision:r.revision})),['revision',...numeric])
  const codes=model.variables.map(x=>x.code)
  dataset('prioridad',[...links,'version','total','priority','automatic',...codes],scores.map(r=>({...r.answers,...trace(r),version:r.version,total:r.total,automatic:r.automatic,priority:r.priority})),['total','priority','automatic',...codes])
- dataset('diccionario',['code','label','section','type','visits','page','exported'],fields.map(f=>({...f,label:labels[f.code],exported:f.type!=='texto'})),['page','exported'])
+ dataset('diccionario',['code','label','section','type','visits','page','note','exported'],fields.map(f=>({...f,page:sourcePage(f),note:f.type==='texto'?'Texto libre excluido del análisis':contextNotes[f.code],label:labels[f.code],exported:f.type!=='texto'})),['page','exported'])
+ const coverage=single.flatMap(f=>f.visits.split(' ').map(stage=>{
+   const rows:Row[]=flat.filter(v=>v.stage===stage)
+   const filled=rows.filter(v=>v[f.code]!=null).length
+   return {stage,code:f.code,included:patients.length,no_visit:patients.length-rows.length,
+     visits:rows.length,open_visits:rows.filter(v=>!v.closed).length,
+     observed:filled,blank:rows.length-filled}
+ }))
+ dataset('cobertura',['stage','code','included','no_visit','visits','open_visits','observed','blank'],coverage,
+ ['included','no_visit','visits','open_visits','observed','blank'])
  dataset('control',['center_code','export_utc','format_version','model_version','patients','visits','records','scores','edss_pairs','withdrawals'],[{
- center_code:'C'+center,export_utc:stamp,format_version:'CEMO-2',model_version:model.version,
+ center_code:'C'+center,export_utc:stamp,format_version:'CEMO-2.1',model_version:model.version,
  patients:patients.length,visits:visits.length,records:records.length,scores:scores.length,
  edss_pairs:book.pacientes.slice(1).filter(row=>row[row.length-2]===1).length,
  withdrawals:patients.filter(p=>p.withdrawn).length
@@ -96,14 +106,17 @@ EXECUTE.\n`)
  ].join('\n')+'\n')
  add('modelo.json',JSON.stringify(model,null,2))
  add('LEEME.txt',[
- 'CEMO-2 · Solo simulación · Centro '+center+' · '+stamp,
+ 'CEMO-2.1 · Solo simulación · Centro '+center+' · '+stamp,
  'SPSS: establece la carpeta extraída como directorio de trabajo. Ejecuta las sintaxis de importación con sus CSV homónimos. Para descriptivos ejecuta pacientes.sps y luego resumen_pacientes.sps en la misma sesión. Variables con prefijo em_.',
  'subject enlaza pacientes y visitas. visit enlaza registros y prioridad. record_id identifica la fila. revision es la versión actual, no el historial.',
  'Vacío = ausente. Booleanos 1 sí, 0 no. Fechas ISO. exported=0 indica exclusión de texto libre. Los instrumentos desactivados no se exportan.',
  'complete indica VF cerrada. paired_edss requiere V0 y VF cerradas con EDSS. delta_edss = VF menos V0. No define elegibilidad analítica.',
  'La retirada se identifica en withdrawn. Revisar consentimiento y destino de datos antes de analizar. No se aplica exclusión automática.',
+ 'Consulta note en diccionario. No agrupar dosis, valores de seguridad o intensidad de fatiga sin validar el contexto y las unidades en origen.',
  'disp_pct = 100 por recogidas / previstas si previstas > 0. IMC en kg/m². actions y drugs cuentan registros, no principios activos únicos.',
  'codigos_cmo corresponde a la versión de referencia. Contrastar con version de cada fila de prioridad. Sin imputación.',
+ 'Cobertura por campo estructurado no repetible. included incluye retiradas. no_visit incluye visitas futuras o no realizadas. blank cuenta vacíos solo en visitas existentes, incluso abiertas. No implica incumplimiento ni pérdida definitiva.',
+ 'No se imputan valores ni se infiere que una visita final cerrada determine la población por protocolo.',
  'El corte agrupa lecturas sucesivas. Evita cambios durante la descarga.'
  ].join('\n'))
  return {zip:buildZip(files),book}

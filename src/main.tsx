@@ -1,3 +1,4 @@
+import {contextNotes} from './domain/trace'
 import {operation,reconcile,type Operation} from './domain/reconcile'
 import {VisitForm} from './components/VisitForm'
 import {followup,localDay,indicators} from './domain/followup'
@@ -31,7 +32,7 @@ function App(){
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
 function Candidate({save,center}:{save:Save,center:string}){
  const [msg,set]=useState('')
- return <article><h2>Selección y consentimiento</h2><p>Registro identificativo separado y custodiado por el centro. No introduzcas datos personales.</p>
+ return <article><h2>Selección y consentimiento</h2><p>Registra por separado en el centro a todos los candidatos que firmen, incluidos los que finalmente no se incluyan. No introduzcas datos personales.</p>
  <form onSubmit={e=>{const f=values(e)
  const c=Object.fromEntries(Object.keys(criteria).map(k=>[k,f[k]==='Sí']))
  if(Object.keys(criteria).some(k=>c[k]===['visits_impossible','interference','questionnaire_impossible_with_support'].includes(k))||+f.age<18||f.signed_on>f.enrolled){set('No elegible. Revisa los criterios y las fechas.');return}
@@ -170,7 +171,10 @@ function Workspace(){
  const vs=visits.filter(v=>v.patient===pt.id)
  const flags=[...plan.filter(t=>t.pending).map(t=>t.stage+' · '+t.status),...vs.flatMap(v=>[!v.closed?'Abierta '+v.stage:'',missing.includes(v)?'Falta CMO '+v.stage:'',...clinicalForm(v.stage).filter(f=>['EDSS','RELAPSES_PRE','RELAPSES_FU','DISP_COLLECTED','DISP_EXPECTED'].includes(f.code)&&!data.records.some(r=>r.visit===v.id&&r.data[f.code]!=null)).map(f=>v.stage+' · '+labels[f.code])])].filter(Boolean)
  return <p key={pt.id}><button onClick={()=>patient(pt.id)}>{code(pt)}</button> {pt.withdrawn?'Retirada':flags.join(' / ')||'Sin avisos básicos'}</p>})}</article>}
- {tab==='Exportar'&&<article><h2>Exportación del centro {center}</h2><p>Solo simulación. Se excluyen los textos libres y los cuestionarios desactivados. La hoja de control identifica el corte, el centro y las versiones. El cambio de EDSS requiere ambas visitas cerradas y dos valores registrados.</p><button onClick={()=>out(false)}>CSV + SPSS · ZIP</button> <button onClick={()=>out(true)}>Excel</button></article>}
+ {tab==='Exportar'&&<article><h2>Exportación del centro {center}</h2><p>Solo simulación. Se excluyen los textos libres y los cuestionarios desactivados. La hoja de control identifica el corte, el centro y las versiones. Cobertura distingue visitas sin registrar y campos vacíos, incluidas las visitas abiertas. El cambio de EDSS requiere ambas visitas cerradas y dos valores registrados.</p>
+ <details><summary>Limitaciones de los datos para el análisis</summary>
+ <ul>{Object.entries(contextNotes).map(([k,note])=><li key={k}><strong>{labels[k]} · </strong>{note}</li>)}</ul>
+ <p>Un registro de seguridad sin valores numéricos no permite inferir la ausencia de eventos. Los textos quedan en el cuaderno.</p></details><button onClick={()=>out(false)}>CSV + SPSS · ZIP</button> <button onClick={()=>out(true)}>Excel</button></article>}
  {tab==='Ficha'&&p&&<><h1>{code(p)} · {p.age} años</h1><article><p>Inclusión {p.enrolled} · Consentimiento {p.ci_version} firmado el {p.signed_on} · {p.future_use?'Conservar seudonimizado':'Eliminar al finalizar'}</p>
  <details><summary>Calendario y seguimiento</summary>
  {current?.plan.map(t=><p key={t.stage}><b>{t.stage}</b> · {t.max&&t.max!==t.min?t.min+' — '+t.max:t.target} · {t.status} {t.visit?.happened}</p>)}
