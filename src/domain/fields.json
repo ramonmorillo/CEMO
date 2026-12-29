@@ -1,0 +1,514 @@
+[
+  {
+    "section": "Cohorte",
+    "page": 16,
+    "visits": "V0",
+    "code": "SEX",
+    "type": "M/F/desconocido",
+    "required": false
+  },
+  {
+    "section": "Cohorte",
+    "page": 16,
+    "visits": "V0",
+    "code": "EDUCATION",
+    "type": "sin estudios/primaria/secundaria/superior",
+    "required": false
+  },
+  {
+    "section": "Cohorte",
+    "page": 16,
+    "visits": "V0",
+    "code": "OCCUPATION",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Cohorte",
+    "page": 16,
+    "visits": "V0",
+    "code": "FAMILY_SUPPORT",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Cohorte",
+    "page": 16,
+    "visits": "V0",
+    "code": "SMOKING",
+    "type": "actual/ex/nunca",
+    "required": false
+  },
+  {
+    "section": "Cohorte",
+    "page": 16,
+    "visits": "V0",
+    "code": "CIG_DAY",
+    "type": "int",
+    "required": false
+  },
+  {
+    "section": "Cohorte",
+    "page": 16,
+    "visits": "V0",
+    "code": "SMOKE_YEARS",
+    "type": "años",
+    "required": false
+  },
+  {
+    "section": "Cohorte",
+    "page": 16,
+    "visits": "V0",
+    "code": "QUIT_YEARS",
+    "type": "años",
+    "required": false
+  },
+  {
+    "section": "Cohorte",
+    "page": 16,
+    "visits": "V0",
+    "code": "DX_YEAR",
+    "type": "año",
+    "required": false
+  },
+  {
+    "section": "Cohorte",
+    "page": 16,
+    "visits": "V0",
+    "code": "NAIVE",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "WEIGHT",
+    "type": "kg",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "HEIGHT",
+    "type": "cm",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "MS_TYPE",
+    "type": "EMRR/EMSP/EMPP",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "MS_DURATION",
+    "type": "años",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "PROGRESSION",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "EDSS",
+    "type": "num",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "FATIGUE",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "SPASTICITY",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "NEURO_PAIN",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "URINARY",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "BOWEL",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "BALANCE",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "COGNITION",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "MOOD",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "GAIT",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "FATIGUE_SCALE",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "FATIGUE_SCORE",
+    "type": "decimal",
+    "required": false
+  },
+  {
+    "section": "Exploración",
+    "page": 16,
+    "visits": "V0 VF",
+    "code": "SPAST_IMPACT",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Actividad previa",
+    "page": 16,
+    "visits": "V0",
+    "code": "RELAPSES_PRE",
+    "type": "int",
+    "required": false
+  },
+  {
+    "section": "Evolución",
+    "page": 17,
+    "visits": "VF",
+    "code": "RELAPSES_FU",
+    "type": "int",
+    "required": false
+  },
+  {
+    "section": "Entorno",
+    "page": 17,
+    "visits": "V0",
+    "code": "BASIC_AUTONOMY",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Entorno",
+    "page": 17,
+    "visits": "V0",
+    "code": "INSTR_AUTONOMY",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Entorno",
+    "page": 17,
+    "visits": "V0",
+    "code": "MOBILE_ACCESS",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Entorno",
+    "page": 17,
+    "visits": "V0",
+    "code": "INTERNET_ACCESS",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Entorno",
+    "page": 17,
+    "visits": "V0",
+    "code": "VIDEO_ACCESS",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Entorno",
+    "page": 17,
+    "visits": "V0",
+    "code": "SOCIAL_SUPPORT",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Entorno",
+    "page": 17,
+    "visits": "V0",
+    "code": "CAREGIVER",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Entorno",
+    "page": 17,
+    "visits": "V0",
+    "code": "DISTANCE",
+    "type": "num",
+    "required": false
+  },
+  {
+    "section": "Entorno",
+    "page": 17,
+    "visits": "V0",
+    "code": "ECON_BARRIER",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Entorno",
+    "page": 17,
+    "visits": "V0",
+    "code": "COG_BARRIER",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Entorno",
+    "page": 17,
+    "visits": "V0",
+    "code": "PHYSICAL_BARRIER",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Entorno",
+    "page": 17,
+    "visits": "V0",
+    "code": "ORG_BARRIER",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Adherencia",
+    "page": 17,
+    "visits": "V0 S24 VF",
+    "code": "DISP_COLLECTED",
+    "type": "int",
+    "required": false
+  },
+  {
+    "section": "Adherencia",
+    "page": 17,
+    "visits": "V0 S24 VF",
+    "code": "DISP_EXPECTED",
+    "type": "int",
+    "required": false
+  },
+  {
+    "section": "Adherencia",
+    "page": 17,
+    "visits": "V0 S24 VF",
+    "code": "CONCOMITANT_ADH",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Revisión",
+    "page": 17,
+    "visits": "V0 VF",
+    "code": "DDI",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Revisión",
+    "page": 17,
+    "visits": "V0 VF",
+    "code": "MONITORING",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Medicación",
+    "page": 16,
+    "visits": "*",
+    "code": "DRUG",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Medicación",
+    "page": 16,
+    "visits": "*",
+    "code": "CLASS",
+    "type": "DMT/previo/sintomático/concomitante",
+    "required": false
+  },
+  {
+    "section": "Medicación",
+    "page": 16,
+    "visits": "*",
+    "code": "DOSE",
+    "type": "num",
+    "required": false
+  },
+  {
+    "section": "Medicación",
+    "page": 16,
+    "visits": "*",
+    "code": "UNIT",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Medicación",
+    "page": 16,
+    "visits": "*",
+    "code": "FREQUENCY",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Medicación",
+    "page": 16,
+    "visits": "*",
+    "code": "DMT_CHANGE",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Medicación",
+    "page": 16,
+    "visits": "*",
+    "code": "REASON",
+    "type": "ineficacia/seguridad/tolerabilidad/preferencia/embarazo/otros",
+    "required": false
+  },
+  {
+    "section": "Seguridad",
+    "page": 17,
+    "visits": "*",
+    "code": "DMT_AE",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Seguridad",
+    "page": 17,
+    "visits": "*",
+    "code": "INFECTION",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Seguridad",
+    "page": 17,
+    "visits": "*",
+    "code": "PML",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Seguridad",
+    "page": 17,
+    "visits": "*",
+    "code": "SAFETY_PARAM",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Seguridad",
+    "page": 17,
+    "visits": "*",
+    "code": "VALUE",
+    "type": "decimal",
+    "required": false
+  },
+  {
+    "section": "Seguridad",
+    "page": 17,
+    "visits": "*",
+    "code": "MEASURE_UNIT",
+    "type": "texto",
+    "required": false
+  },
+  {
+    "section": "Actuación",
+    "page": 17,
+    "visits": "*",
+    "code": "ACTION",
+    "type": "seguimiento/educación/entrevista motivacional/optimización farmacoterapéutica/comunicación/seguridad/autocuidado/tratamiento sintomático/coordinación social",
+    "required": false
+  },
+  {
+    "section": "Actuación",
+    "page": 17,
+    "visits": "*",
+    "code": "COORDINATION",
+    "type": "neurología/enfermería/otros",
+    "required": false
+  },
+  {
+    "section": "Recursos",
+    "page": 18,
+    "visits": "*",
+    "code": "EMERGENCY",
+    "type": "bool",
+    "required": false
+  },
+  {
+    "section": "Recursos",
+    "page": 18,
+    "visits": "*",
+    "code": "HOSPITALIZATION",
+    "type": "bool",
+    "required": false
+  }
+]

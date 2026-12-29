@@ -1,0 +1,31 @@
+{
+ "version":"EM-validation-1",
+ "groups":[
+ ["Cohorte",16,"V0",{"SEX":"M/F/desconocido","EDUCATION":"sin estudios/primaria/secundaria/superior","OCCUPATION":"texto","FAMILY_SUPPORT":"bool","SMOKING":"actual/ex/nunca","CIG_DAY":"int","SMOKE_YEARS":"años","QUIT_YEARS":"años","DX_YEAR":"año","NAIVE":"bool"}],
+ ["Exploración",16,"V0 VF",{"WEIGHT":"kg","HEIGHT":"cm","MS_TYPE":"EMRR/EMSP/EMPP","MS_DURATION":"años","PROGRESSION":"bool","EDSS":"num","FATIGUE":"bool","SPASTICITY":"bool","NEURO_PAIN":"bool","URINARY":"bool","BOWEL":"bool","BALANCE":"bool","COGNITION":"bool","MOOD":"bool","GAIT":"bool","FATIGUE_SCALE":"texto","FATIGUE_SCORE":"decimal","SPAST_IMPACT":"texto"}],
+ ["Actividad previa",16,"V0",{"RELAPSES_PRE":"int"}],
+ ["Evolución",17,"VF",{"RELAPSES_FU":"int"}],
+ ["Entorno",17,"V0",{"BASIC_AUTONOMY":"texto","INSTR_AUTONOMY":"texto","MOBILE_ACCESS":"bool","INTERNET_ACCESS":"bool","VIDEO_ACCESS":"bool","SOCIAL_SUPPORT":"texto","CAREGIVER":"bool","DISTANCE":"num","ECON_BARRIER":"bool","COG_BARRIER":"bool","PHYSICAL_BARRIER":"bool","ORG_BARRIER":"bool"}],
+ ["Adherencia",17,"V0 S24 VF",{"DISP_COLLECTED":"int","DISP_EXPECTED":"int","CONCOMITANT_ADH":"texto"}],
+ ["Revisión",17,"V0 VF",{"DDI":"texto","MONITORING":"bool"}],
+ ["Medicación",16,"*",{"DRUG":"texto","CLASS":"DMT/previo/sintomático/concomitante","DOSE":"num","UNIT":"texto","FREQUENCY":"texto","DMT_CHANGE":"bool","REASON":"ineficacia/seguridad/tolerabilidad/preferencia/embarazo/otros"}],
+ ["Seguridad",17,"*",{"DMT_AE":"texto","INFECTION":"texto","PML":"texto","SAFETY_PARAM":"texto","VALUE":"decimal","MEASURE_UNIT":"texto"}],
+ ["Actuación",17,"*",{"ACTION":"seguimiento/educación/entrevista motivacional/optimización farmacoterapéutica/comunicación/seguridad/autocuidado/tratamiento sintomático/coordinación social","COORDINATION":"neurología/enfermería/otros"}],
+ ["Recursos",18,"*",{"EMERGENCY":"bool","HOSPITALIZATION":"bool"}]
+ ],
+ "disabled":["IEXPAC","EVASAF","EQ-5D-3L","Morisky-Green"],
+ "blocks":[["Demografía",6],["Clínica",22],["Tratamiento",17],["Entorno",7]],
+ "items":{
+ "A01":["Situación gestacional","ninguna|embarazo|lactancia|deseo en próximo año","0000"],
+ "A02":["Edad actual","16–65|mayor de 65|menor de 16","013"],
+ "A03":["Edad de debut","20–40|menor de 20|mayor de 40","011"],
+ "A04":["Varón",1],"A05":["Etnia no caucásica",1],
+ "B01":["Forma progresiva",2],"B02":["Evolución superior a 20 años",2],"B03":["Demora de tratamiento superior a dos años desde síntomas",2],
+ "B04":["Brotes o nuevas lesiones en el último año","ninguno|uno|dos|más de dos","0123"],
+ "B05":["Aumento EDSS de al menos un punto en el último año",2],"B06":["Empeoramiento cognitivo documentado anual",2],
+ "B07":["Comorbilidad neurológica o psiquiátrica",1],"B08":["Otra comorbilidad del modelo",1],"B09":["Enfermedad oncohematológica activa",2],"B10":["Dos o más comorbilidades",2],
+ "B11":["Empeoramiento de esfínteres, espasticidad o fatiga","ninguno|uno|dos|tres","0123"],
+ "C01":["Huella inmunológica previa",1],"C02":["Inmunosupresión actual",2],"C03":["Efectos adversos","ninguno|leves o moderados|graves","013"],"C04":["Sospecha de adherencia subóptima",3],"C05":["Más de cinco medicamentos crónicos",1],"C06":["Medicamento de alto riesgo ISMP",4],"C07":["Cambio en el último año","ninguno|preferencia o tolerancia|ineficacia o seguridad","013"],
+ "D01":["Tabaquismo activo",2],"D02":["Condiciones socioeconómicas desfavorables",3],"D03":["Dificultades de comprensión de pautas",2]
+ }
+}
