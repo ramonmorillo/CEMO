@@ -39,7 +39,7 @@ function App(){
  const [entered,enter]=useState(false)
  function exit(){if(!offline)void db.auth.signOut({scope:'local'});enter(false);window.scrollTo(0,0)}
  if(!entered)return <Portal enter={()=>{enter(true);window.scrollTo(0,0)}}/>
- return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.1 · Esclerosis múltiple</footer></>
+ return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.2 · Esclerosis múltiple</footer></>
 }
 
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
@@ -80,6 +80,8 @@ function Entry({v,section,row,save}:{v:Row,section:string,row?:Row,save:Save}){
  const body=row?{revision:row.revision+1,data}:{visit:v.id,center:v.center,section,data}
  void save('records',body,undefined,row)
  }}>
+ {section==='Seguridad'&&<p>Registra únicamente resultados del seguimiento habitual. El estudio no requiere pruebas adicionales.</p>}
+ {section==='Medicación'&&<p>DMT indica el tratamiento modificador en esta visita. Para un tratamiento previo, registra el motivo de discontinuación si está disponible.</p>}
  {section==='Medicación'&&(offline?<p>Demo sin conexión. Escribe un medicamento ficticio. La consulta en CIMA está desactivada.</p>:<Cima choose={set}/>)}
  <div className="grid">{fields.map(({code:k,type:t})=>{
  const x=row?.data[k],value=x===true?'Sí':x===false?'No':x??''
@@ -89,7 +91,7 @@ function Entry({v,section,row,save}:{v:Row,section:string,row?:Row,save:Save}){
  {derived.bmi!=null&&<p>IMC · {derived.bmi.toFixed(1)} kg/m²</p>}
  {derived.ratio!=null&&<p>Dispensaciones recogidas / previstas · {derived.ratio.toFixed(1)} % {derived.ratio>100?'· Revisar cantidades':''}</p>}
  {String(observed.DISP_EXPECTED)==='0'&&<p>Sin cálculo de porcentaje. No hay dispensaciones previstas.</p>}
- {observed.DMT_CHANGE==='Sí'&&!observed.REASON&&<p>Revisa si consta el motivo del cambio de tratamiento.</p>}
+ {(observed.DMT_CHANGE==='Sí'||observed.DMT_CHANGE===true||observed.CLASS==='previo')&&!observed.REASON&&<p>Revisa si consta el motivo del cambio o de la discontinuación.</p>}
  <p>{err}</p><button>Guardar {section}</button></form>
 }
 function Scale({p,v,save}:{p:Row,v:Row,save:Save}){

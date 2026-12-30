@@ -1,3 +1,4 @@
+import {Pharmacy} from './Pharmacy'
 import {useState} from 'react'
 import type {Row} from '../lib/study'
 import type {journey} from '../domain/journey'
@@ -19,7 +20,6 @@ export function Profile({pt,detail,plan,priority,history,records,open}:Props){
  const linked=(id:string,section:string)=>records.filter(r=>r.center===pt.center&&r.visit===id&&r.section===section)
  const ends=['V0','VF'].map(stage=>rows.find(r=>r.v.stage===stage))
  const exam=ends.map(r=>r?linked(r.v.id,'Exploración')[0]?.data:{})
- const meds=rows.flatMap(({v})=>linked(v.id,'Medicación').map(r=>({v,r})))
  const issues=rows.flatMap(({v,issues})=>issues.map(item=>({v,item})))
  const closed=plan.filter(t=>t.visit?.closed).length
  const state=pt.withdrawn?'Retirada':ends[1]?.v.closed?'Final registrada':'En seguimiento'
@@ -45,13 +45,7 @@ export function Profile({pt,detail,plan,priority,history,records,open}:Props){
  {r&&<button className="soft" onClick={()=>open(r.v.id,'Exploración')}>Ver exploración {r.v.stage}</button>}</div>
  })}</div>
  <p>— Sin dato registrado. Los brotes corresponden a periodos distintos. Las visitas abiertas muestran datos provisionales.</p></>}
- {view==='Medicación'&&<><h3>Historial de medicación por visita</h3>
- <p>Cada fila corresponde a una anotación. No se presupone que el tratamiento siga activo.</p>
- {!meds.length&&<p>No hay registros de medicación.</p>}
- {meds.map(({v,r})=><div className="drugrow" key={r.id}><button className="soft" onClick={()=>open(v.id,'Medicación')}>{v.stage} · {date(v.happened)}</button>
- <div><b>{display(r.data.DRUG)}</b> · {display(r.data.CLASS)}<br/>Dosis · {display(r.data.DOSE)} {r.data.UNIT} · Frecuencia · {display(r.data.FREQUENCY)}</div>
- <div>Cambio de tratamiento modificador · {display(r.data.DMT_CHANGE)}{r.data.REASON&&' · '+r.data.REASON}</div></div>)}
- </>}
+ {view==='Medicación'&&<Pharmacy rows={rows} records={records} withdrawn={!!pt.withdrawn} open={open}/>}
  {view==='Revisión'&&<><h3>Datos por revisar</h3><p>Comprobaciones básicas de estratificación, discapacidad, brotes y dispensaciones. Las visitas cerradas y los casos retirados solo permiten consulta.</p>
  {!rows.length?'Aún no hay visitas.':!issues.length?'Sin ausencias en las comprobaciones básicas.':issues.map(({v,item})=><button className="soft" key={v.id+item.section+item.field} onClick={()=>open(v.id,item.section,item.field)}>{v.stage} · {date(v.happened)} · {item.label} · {v.closed||pt.withdrawn?'Consultar':'Completar'}</button>)}</>}
  </article></div>

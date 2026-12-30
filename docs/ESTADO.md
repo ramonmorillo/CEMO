@@ -61,3 +61,6 @@ Sobre Agenda 1.1 se añaden portada, navegación profesional, panel agregado o p
 
 ## Ficha 2.1
 Sobre el panel 2.0, resumen individual, seis hitos y vistas de clínica, medicación y revisión. Se conservan las variables y las reglas de cálculo previas (protocolo, pp. 16–17). Cada anotación de medicación se vincula a su visita sin inferir continuidad. Pruebas locales con 001-05 para la comparación cerrada y 001-04 para registrar cero brotes previos. Sin cambios en dependencias, esquema, cuentas ni versión pública.
+
+## Farmacoterapia 2.2
+Sobre ficha 2.1, vista por visita de medicación, dispensaciones, interacciones, seguridad e intervenciones con prioridad contemporánea. Protocolo pp. 16–18. El recuento refleja anotaciones, sin asumir tratamientos activos ni calcular persistencia. Los controles son los habituales. Se conservan las ventanas, reglas, esquema, dependencias, cuentas y versión publicada. Prueba local con 001-05 y alta de medicación ficticia en V0 de 001-04.

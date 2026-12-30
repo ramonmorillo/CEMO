@@ -1,0 +1,13 @@
+.rx{padding-top:16px}
+.rxhead,.rxmenu,.rxfields{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+.rxhead{justify-content:space-between}
+.rxhead h3{margin:0;color:#142e57;font-size:21px}
+.rxhead label{font-size:13px}
+.rxmenu{gap:4px;margin-top:12px}
+.rxvisit{margin:14px 0;border:1px solid #dce5ef;border-radius:10px;overflow:hidden}
+.rxvisit>.rxhead{background:#eef4fa;padding:8px 16px;color:#183866}
+.rxvisit>p,.rxvisit>button{margin:12px 16px}
+.rxitem{padding:10px 16px;border-top:1px solid #edf1f4}
+.rxitem .drugrow{border:0;grid-template-columns:1.2fr 1fr 1fr}
+.rxitem strong{color:#955313}
+@media(max-width:700px){.rxitem .drugrow{grid-template-columns:1fr}.rxhead label{width:100%}}
