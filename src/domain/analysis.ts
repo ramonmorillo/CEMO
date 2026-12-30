@@ -22,6 +22,6 @@ export function pairReview(p:Row,visits:Row[]){
  const vv=visits.filter(v=>v.patient===p.id&&v.center===p.center)
  const a=vv.find(v=>v.stage==='V0'),b=vv.find(v=>v.stage==='VF')
  const q=followupQuality(p,vv)
- const reason=p.withdrawn?'Retirada':!q.age_eligible?'Revisar edad':!a?'Sin basal':!b?'Sin final':!a.closed||!b.closed?'Visita abierta':q.vf_window==null?'Fecha pendiente':!q.vf_window?'Final fuera de ventana':'Apto'
+ const reason=p.withdrawn?'Retirada':p.exit_type?p.exit_type:!q.age_eligible?'Revisar edad':!a?'Sin basal':!b?'Sin final':!a.closed||!b.closed?'Visita abierta':q.vf_window==null?'Fecha pendiente':!q.vf_window?'Final fuera de ventana':'Apto'
  return {reason,ok:reason==='Apto'}
 }

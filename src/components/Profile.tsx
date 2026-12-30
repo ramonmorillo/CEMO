@@ -1,3 +1,4 @@
+import {disposition} from '../domain/dossier'
 import {Pharmacy} from './Pharmacy'
 import {useState} from 'react'
 import type {Row} from '../lib/study'
@@ -22,7 +23,7 @@ export function Profile({pt,detail,plan,priority,history,records,open}:Props){
  const exam=ends.map(r=>r?linked(r.v.id,'Exploración')[0]?.data:{})
  const issues=rows.flatMap(({v,issues})=>issues.map(item=>({v,item})))
  const closed=plan.filter(t=>t.visit?.closed).length
- const state=pt.withdrawn?'Retirada':ends[1]?.v.closed?'Final registrada':'En seguimiento'
+ const state=disposition(pt)||(ends[1]?.v.closed?'Final registrada':'En seguimiento')
  return <div className="profile">
  <div className="overview">
  <div>Estado<strong>{state}</strong>Desde el {date(pt.enrolled)}</div>
@@ -37,7 +38,7 @@ export function Profile({pt,detail,plan,priority,history,records,open}:Props){
  })}</div>
  <div className="switches">{['Clínica EM','Medicación','Revisión'].map(t=><button key={t} aria-pressed={t===view} className={t===view?'':'soft'} onClick={()=>setView(t)}>{t}{t==='Revisión'?' · '+issues.length:''}</button>)}</div>
  {view==='Clínica EM'&&<>
- <div className="compare"><b>Exploración</b>{ends.map((r,i)=><b key={i}>{i?'Final':'Basal'}<br/>{r?r.v.closed?'Cerrada':pt.withdrawn?'Bloqueada':'Abierta':'Sin visita'}</b>)}</div>
+ <div className="compare"><b>Exploración</b>{ends.map((r,i)=><b key={i}>{i?'Final':'Basal'}<br/>{r?r.v.closed?'Cerrada':disposition(pt)?'Bloqueada':'Abierta':'Sin visita'}</b>)}</div>
  {['MS_TYPE','EDSS','MS_DURATION','PROGRESSION',...symptoms].map(k=><div key={k} className="compare"><span>{labels[k]}</span>{exam.map((x,i)=><b key={i}>{display(x?.[k])}</b>)}</div>)}
  <div className="periods">{ends.map((r,i)=>{
  const field=i?'RELAPSES_FU':'RELAPSES_PRE'
@@ -45,8 +46,8 @@ export function Profile({pt,detail,plan,priority,history,records,open}:Props){
  {r&&<button className="soft" onClick={()=>open(r.v.id,'Exploración')}>Ver exploración {r.v.stage}</button>}</div>
  })}</div>
  <p>— Sin dato registrado. Los brotes corresponden a periodos distintos. Las visitas abiertas muestran datos provisionales.</p></>}
- {view==='Medicación'&&<Pharmacy rows={rows} records={records} withdrawn={!!pt.withdrawn} open={open}/>}
+ {view==='Medicación'&&<Pharmacy rows={rows} records={records} withdrawn={!!disposition(pt)} open={open}/>}
  {view==='Revisión'&&<><h3>Datos por revisar</h3><p>Comprobaciones básicas de estratificación, discapacidad, brotes y dispensaciones. Las visitas cerradas y los casos retirados solo permiten consulta.</p>
- {!rows.length?'Aún no hay visitas.':!issues.length?'Sin ausencias en las comprobaciones básicas.':issues.map(({v,item})=><button className="soft" key={v.id+item.section+item.field} onClick={()=>open(v.id,item.section,item.field)}>{v.stage} · {date(v.happened)} · {item.label} · {v.closed||pt.withdrawn?'Consultar':'Completar'}</button>)}</>}
+ {!rows.length?'Aún no hay visitas.':!issues.length?'Sin ausencias en las comprobaciones básicas.':issues.map(({v,item})=><button className="soft" key={v.id+item.section+item.field} onClick={()=>open(v.id,item.section,item.field)}>{v.stage} · {date(v.happened)} · {item.label} · {v.closed||disposition(pt)?'Consultar':'Completar'}</button>)}</>}
  </article></div>
 }

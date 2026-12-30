@@ -7,7 +7,7 @@ export type Task={category:typeof categories[number];subject:string;patient:stri
 export function agenda(cohort:Case[],center:string,today:string){
  const tasks:Task[]=[]
  for(const {pt,detail,plan,priority} of cohort){
-  if(pt.center!==center||pt.withdrawn)continue
+  if(pt.center!==center||pt.withdrawn||pt.exit_type||pt.sealed)continue
   const base={subject:center+'-'+String(pt.seq).padStart(2,'0'),priority,patient:pt.id}
   const baseline=plan.some(t=>t.stage==='V0'&&t.visit)
   for(const t of plan){

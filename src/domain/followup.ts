@@ -17,9 +17,9 @@ export function followup(p:Visit,all:Visit[],scores:Visit[],records:Visit[],toda
  const plan=calendar(p.enrolled).map(item=>{
    const visit=visits.find(v=>v.stage===item.stage)
    const due=today>=(item.max?item.min:item.target)
-   const pending=!p.withdrawn&&!visit&&due
-   const status=visit?(visit.closed?'Cerrada':p.withdrawn?'Bloqueada':'Abierta'):
-     p.withdrawn?'Retirada':!due?'Prevista':item.max&&today>item.max?'Fuera de ventana':item.max?'En plazo':'Fecha de referencia alcanzada'
+   const pending=!p.withdrawn&&!p.exit_type&&!p.sealed&&!visit&&due
+   const status=visit?(visit.closed?'Cerrada':p.withdrawn||p.exit_type||p.sealed?'Bloqueada':'Abierta'):
+     p.withdrawn?'Retirada':p.exit_type?p.exit_type:!due?'Prevista':item.max&&today>item.max?'Fuera de ventana':item.max?'En plazo':'Fecha de referencia alcanzada'
    return {...item,visit,pending,status}
  })
  const history=visits.flatMap(v=>scores.filter(s=>s.visit===v.id&&s.center===v.center).map(s=>({v,s})))

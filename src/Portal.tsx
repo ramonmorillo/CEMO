@@ -30,9 +30,9 @@ export function Panel({data,scope,today,show}:{data:Record<string,Row[]>,scope:s
  })
  const n=all.length,ages=all.map(x=>x.p.age).filter(Number.isFinite).sort((a,b)=>a-b),k=ages.length
  const sex=all.filter(x=>['M','F'].includes(x.sex)),women=sex.filter(x=>x.sex==='F').length
- const lost=all.filter(x=>x.p.withdrawn).length,done=all.filter(x=>!x.p.withdrawn&&x.plan[5].visit?.closed).length
+ const exits=all.filter(x=>x.p.exit_type&&!x.p.withdrawn).length,lost=all.filter(x=>x.p.withdrawn).length,done=all.filter(x=>!x.p.withdrawn&&!x.p.exit_type&&x.plan[5].visit?.closed).length
  const pct=(a:number,b:number)=>b?fmt(a*100/b)+' %':'—'
- const stats=[[n,'Pacientes incluidos',scope?'Centro '+scope:'Objetivo 136 · '+pct(n,136)],[n-done-lost,'En seguimiento','Finalizados · '+done+'  |  Retiradas · '+lost],[k?fmt(ages.reduce((a,b)=>a+b,0)/k):'—','Edad media (años)',k?'Mediana '+fmt((ages[Math.floor(k/2)]+ages[Math.floor((k-1)/2)])/2)+' · n = '+k:'Sin edades'],[pct(women,sex.length),'Mujeres',women+' de '+sex.length+' con sexo M/F registrado']]
+ const stats=[[n,'Pacientes incluidos',scope?'Centro '+scope:'Objetivo 136 · '+pct(n,136)],[n-done-lost-exits,'En seguimiento','Finalizados · '+done+' · Retiradas '+lost+' · Salidas '+exits],[k?fmt(ages.reduce((a,b)=>a+b,0)/k):'—','Edad media (años)',k?'Mediana '+fmt((ages[Math.floor(k/2)]+ages[Math.floor((k-1)/2)])/2)+' · n = '+k:'Sin edades'],[pct(women,sex.length),'Mujeres',women+' de '+sex.length+' con sexo M/F registrado']]
  function bar(labels:string[],values:number[],colors:string[]){
  const total=values.reduce((a,b)=>a+b,0)
  return <><div className="stack">{values.map((v,i)=><i key={i} style={{width:pctWidth(v,total),background:colors[i]}}/>)}</div><div className="legend">{labels.map((l,i)=><span key={l}><i style={{background:colors[i]}}/>{l} <b>{values[i]}</b> {pct(values[i],total)}</span>)}</div></>}

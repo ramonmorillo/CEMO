@@ -71,6 +71,13 @@ export function client(){
  if(update&&!old)return fail('Revisa el registro.')
  if(!update&&rows.some(r=>r.id===payload.id))return fail('Registro ya guardado.')
  const row={...old,...payload}
+ const linked=key==='visits'?row:visits.find(v=>v.id===row.visit)
+ const owner=patients.find(p=>p.id===linked?.patient)
+ if(key!=='patients'&&(!owner||owner.withdrawn||owner.exit_type||owner.sealed||old?.closed||key!=='visits'&&linked.closed))return fail('Seguimiento bloqueado.')
+ if(key==='records'&&update){
+ if(!row.change_reason)return fail('Falta el motivo de corrección.')
+ row.history=[...(old.history||[]),{revision:row.revision,at:new Date().toISOString(),reason:row.change_reason,before:{...old.data,producto:old.product},after:{...row.data,producto:row.product}}]
+ }
  if(key==='patients'&&!update){
  row.seq=1+patients.filter(p=>p.center===row.center).length
  if(row.seq>99||row.age<19)return fail('Revisa la inclusión.')

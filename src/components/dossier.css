@@ -1,0 +1,5 @@
+.dossier{border-top:1px solid #d5e0e6;margin:20px 0;padding-top:20px}
+.reportMask{position:fixed;inset:0;overflow:auto;background:#10213bd9;z-index:9999;padding:2%}
+.reportMask article{max-width:850px;margin:auto}
+.reportMask section{border-top:1px solid #dae4ed;break-inside:avoid}
+@media print{body:has(.reportMask) #root,.reportMask button{display:none!important}.reportMask{position:static;background:white;overflow:visible;padding:0}.reportMask article{border:none;padding:0;font-size:11pt}}
