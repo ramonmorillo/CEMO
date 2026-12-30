@@ -23,7 +23,14 @@ for(const [i,age] of [42,51,38,47,54,46,49,33].entries()){
    if(stage==='V0')add('Cohorte',{SEX:i%3===0?'M':'F'})
    if(i===4){
     add(stage==='V0'?'Actividad previa':'Evolución',stage==='V0'?{RELAPSES_PRE:1}:{RELAPSES_FU:0})
-    add('Medicación',{DRUG:'Tratamiento simulado A',CLASS:'DMT',DMT_CHANGE:false})
+    if(stage==='V0'){
+     add('Medicación',{DRUG:'Tratamiento simulado anterior',CLASS:'previo',REASON:'tolerabilidad'})
+     add('Medicación',{DRUG:'Sintomático simulado',CLASS:'sintomático'})
+     add('Medicación',{DRUG:'Concomitante simulado',CLASS:'concomitante'})
+     add('Revisión',{MONITORING:true})
+     add('Seguridad',{SAFETY_PARAM:'Parámetro simulado',VALUE:0,MEASURE_UNIT:'unidad ficticia'})
+    }
+    add('Medicación',{DRUG:stage==='V0'?'Tratamiento simulado A':'Tratamiento simulado B',CLASS:'DMT',DMT_CHANGE:stage==='VF',...(stage==='VF'?{REASON:'preferencia'}:{})})
    }
    add('Exploración',{...(i===4?{MS_TYPE:'EMRR',GAIT:false,MS_DURATION:stage==='V0'?6:7}:{}),EDSS:stage==='VF'?2:2.5,HEIGHT:168,WEIGHT:65+i,FATIGUE:i%2===0})
    add('Adherencia',{DISP_EXPECTED:6,DISP_COLLECTED:i%2?5:6})
