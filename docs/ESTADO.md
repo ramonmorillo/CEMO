@@ -73,3 +73,6 @@ Sobre 2.3, simulación exclusiva del HTML local, tareas V0 y VF por centro, sin 
 
 ## Panel científico 2.5
 Sobre 2.4 se añade un panel descriptivo con selección de hospital. Se conservan las retiradas en reclutamiento. Las comparaciones utilizan pares por variable con edad válida, V0 y VF cerradas y VF en ventana. Los brotes se muestran por periodo sin anualizar. La distribución farmacoterapéutica y las actuaciones cuentan anotaciones cerradas. El filtro por visita afecta a actividad y control de datos, no a los pares. IEXPAC sigue simulado. Sin cambios en dependencias, esquema, cuentas ni versión pública.
+
+## Exportación científica 2.6
+Sobre el panel 2.5 se añade pares por sujeto, balance por medida, guia_pares y analisis_pares.sps. Los criterios comunes se comparten con el panel. Se conservan las columnas históricas de disponibilidad técnica en pacientes y control. Los indicadores de ausencia no distinguen por sí solos entre seguimiento pendiente y pérdida definitiva. La simulación de IEXPAC sigue separada. No hay cambios en dependencias, esquema, cuentas ni publicación. Sintaxis no ejecutada en IBM SPSS.
