@@ -1,3 +1,4 @@
+import {unresolved} from './deviations'
 import {catalogue} from './workspace'
 import type {Row} from '../lib/study'
 export const units=['mg','µg','g','ml','UI','comprimido','cápsula']
@@ -9,7 +10,7 @@ export function disposition(p:Row){
 }
 export function ready(p:Row,visits:Row[]){
  const rows=visits.filter(v=>v.patient===p.id&&v.center===p.center)
- return !p.sealed&&!!(p.withdrawn||p.exit_type||(['V0','S1-4','S12','S24','S36','VF'].every(s=>rows.some(v=>v.stage===s&&v.closed))&&rows.every(v=>v.closed)))
+ return !p.sealed&&!unresolved(p).length&&!!(p.withdrawn||p.exit_type||(['V0','S1-4','S12','S24','S36','VF'].every(s=>rows.some(v=>v.stage===s&&v.closed))&&rows.every(v=>v.closed)))
 }
 export function pharmacyRow(r:Row){
  const d=r.data

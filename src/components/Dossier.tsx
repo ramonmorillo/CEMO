@@ -1,10 +1,11 @@
+import {unresolved} from '../domain/deviations'
 import {useState} from 'react'
 import {createPortal} from 'react-dom'
 import {disposition,ready} from '../domain/dossier'
 import {labels} from '../domain/labels'
 import {code,type Row} from '../lib/study'
 import './dossier.css'
-export function Dossier({p,visits,issues,submit}:{p:Row,visits:Row[],issues:number,submit:(body:Row)=>void}){
+export function Dossier({p,visits,issues,submit,externalPending}:{externalPending:boolean,p:Row,visits:Row[],issues:number,submit:(body:Row)=>void}){
  const [kind,pick]=useState('')
  const grounds:Record<string,string[]>={'Pérdida de seguimiento':['Contacto no restablecido'],'Abandono':['Decisión comunicada','Traslado de centro'],'Baja por inclusión errónea':['Incumplimiento de criterios','Inclusión duplicada']}
  const last=visits[visits.length-1]?.happened||p.enrolled
@@ -20,7 +21,8 @@ export function Dossier({p,visits,issues,submit}:{p:Row,visits:Row[],issues:numb
  <button>Confirmar salida</button></form></details>}
  <details><summary>{p.sealed?'Cierre registrado':'Revisión y cierre del cuaderno'}</summary>
  <p>{visits.filter(v=>v.closed).length} de {visits.length} visitas registradas cerradas · {issues} avisos básicos · Cuestionarios reales desactivados.</p>
- {p.sealed?<p>Marca temporal de la sesión · {p.sealed} · {p.seal_reason}</p>:ready(p,visits)?<form onSubmit={e=>{e.preventDefault();const reason=new FormData(e.currentTarget).get('seal_reason');if(confirm('¿Bloquear este cuaderno en la simulación?'))submit({sealed:new Date().toISOString(),seal_reason:reason})}}>
+ {p.sealed?<p>Marca temporal de la sesión · {p.sealed} · {p.seal_reason}</p>:unresolved(p).length?<p>Resuelve las incidencias abiertas antes del cierre local.</p>:ready(p,visits)?<form onSubmit={e=>{e.preventDefault();const reason=new FormData(e.currentTarget).get('seal_reason');if(confirm('¿Bloquear este cuaderno en la simulación?'))submit({sealed:new Date().toISOString(),seal_reason:reason})}}>
+ {externalPending&&<div className="notice">Falta completar el par IEXPAC simulado. Tras cerrar el cuaderno ya no podrás completarlo en esta sesión. <label><input type="checkbox" required style={{display:'inline',width:'auto'}}/> He revisado la ausencia de evaluación.</label></div>}
  <p>El cierre local bloquea nuevas entradas. No equivale a firma electrónica ni acredita la validez analítica.</p>
  <label>Resultado de revisión<select required name="seal_reason"><option value="">Selecciona</option>{!issues&&!p.exit_type&&!p.withdrawn&&<option>Sin avisos básicos</option>}<option>Con ausencias revisadas</option>{(p.exit_type||p.withdrawn)&&<option>Fin anticipado revisado</option>}</select></label>
  <button>Cerrar cuaderno de prueba</button></form>:<p>Requiere las seis visitas previstas y todas las adicionales cerradas, o una salida documentada.</p>}
@@ -37,7 +39,7 @@ export function VisitReport({p,v,records,score}:{p:Row,v:Row,records:Row[],score
  {Array.from(new Set([...Object.keys(h.before),...Object.keys(h.after)])).filter(k=>h.before[k]!==h.after[k]).map(k=><p key={k}>{labels[k]||k} · {display(h.before[k])} → {display(h.after[k])}</p>)}</div>)}</details>
  {visible&&createPortal(<div className="reportMask" role="dialog" aria-modal="true" aria-label="Informe de visita" onKeyDown={e=>{if(e.key==='Escape')toggle(false)}}><article>
  <button autoFocus onClick={()=>toggle(false)}>Volver a la visita</button> <button onClick={()=>window.print()}>Imprimir o guardar PDF</button>
- <h1>CEMO · {code(p)} · {v.stage}</h1><b>SIMULACIÓN · Solo datos ficticios · 2.9</b>
+ <h1>CEMO · {code(p)} · {v.stage}</h1><b>SIMULACIÓN · Solo datos ficticios · 3.0</b>
  <p>{v.happened} · {v.channel} · {v.scheduled?'Programada':'No programada'} · {v.closed?'Cerrada':disposition(p)?'Bloqueada':'Abierta'} · {disposition(p)||'Seguimiento abierto'}</p>
  <h2>{score?'P'+score.priority+' · '+score.total+' puntos · '+score.version:'Sin estratificación en esta visita'}</h2>
  {!records.length&&<p>Sin anotaciones.</p>}

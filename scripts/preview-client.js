@@ -43,6 +43,7 @@ for(const [i,age] of [42,51,38,47,54,46,49,33].entries()){
   }
   if(i!==3)add('Actuación',{ACTION:stage==='V0'?'educación':'seguimiento'})
  }
+ if(i===3)p.deviations=[{id:'sim-review-04',visit:id+'-V0',kind:'Estratificación',owner:'Investigación local',detected:enrolled,note:'Caso de prueba. Revisar la estratificación basal pendiente con la fuente simulada.'}]
  if(i===5)p.withdrawn='2027-03-20'
 }
 const data={centers,patients,visits,records,scores}

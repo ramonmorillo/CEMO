@@ -1,3 +1,6 @@
+import {evaluation} from './domain/evaluations'
+import {Coordination,Deviations} from './components/Coordination'
+import {unresolved} from './domain/deviations'
 import {VisitBlocks} from './components/VisitBlocks'
 import {groupsOf,coverage,catalogue,drugCode} from './domain/workspace'
 import {Dossier,VisitReport} from './components/Dossier'
@@ -48,7 +51,7 @@ function App(){
  const [entered,enter]=useState(false)
  function exit(){if(!offline)void db.auth.signOut({scope:'local'});enter(false);window.scrollTo(0,0)}
  if(!entered)return <Portal enter={()=>{enter(true);window.scrollTo(0,0)}}/>
- return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.9 · Esclerosis múltiple</footer></>
+ return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 3.0 · Esclerosis múltiple</footer></>
 }
 
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
@@ -67,11 +70,13 @@ function Candidate({save,center}:{save:Save,center:string}){
  <p role="alert">{msg}</p><button>Verificar e incluir</button></form></article>
 }
 function Cima({choose}:{choose:(s:string)=>void}){
+ const [busy,working]=useState(false)
  const [items,set]=useState<Row[]>([]),[query,q]=useState(''),[msg,m]=useState('')
- return <div><label>Buscar por medicamento o principio activo en CIMA<input value={query} maxLength={80} onChange={e=>q(e.target.value)}/></label><button type="button" disabled={query.trim().length<2} onClick={async()=>{m('Consultando…');set([])
+ return <div><label>Buscar por medicamento o principio activo en CIMA<input value={query} disabled={busy} maxLength={80} onChange={e=>{q(e.target.value);set([]);m('')}}/></label><button type="button" disabled={busy||query.trim().length<2} onClick={async()=>{working(true);m('Consultando…');set([]);try{
  const {data,error}=await db.functions.invoke('cemo-search-cima',{body:{query:query.trim()}})
  set(data?.items||[]);m(error?'CIMA no disponible para esta sesión. Puedes registrar el medicamento manualmente.':data?.items?.length?'Selecciona una coincidencia':'Sin coincidencias')
- }}>Buscar en CIMA</button><p>{msg}</p>{items.map(i=><button type="button" className="soft" key={i.id} onClick={()=>{choose(i.cima_name);set([]);m('Seleccionado')}}>{i.cima_name}</button>)}</div>
+ }catch{m('No se pudo consultar CIMA. Puedes continuar con la entrada manual.')}finally{working(false)}
+ }}>Buscar en CIMA</button><p>{msg}</p>{items.map(i=><button type="button" className="soft" key={i.id} onClick={()=>{choose(i.cima_name);set([]);m('Seleccionado')}}>{i.cima_name} · Registro {i.cima_nregistro||'sin dato'} · {i.ingredient_names?.join(', ')} · {i.commercialized===true?'Comercializado':i.commercialized===false?'No comercializado':'Estado sin confirmar'}</button>)}</div>
 }
 function Entry({v,section,row,save}:{v:Row,section:string,row?:Row,save:Save}){
  const fields=clinicalForm(v.stage).filter(f=>f.section===section)
@@ -207,6 +212,7 @@ function Workspace({exit}:{exit:()=>void}){
  'Visitas abiertas':cohort.filter(x=>!disposition(x.pt)&&x.open),
  'Por revisar':cohort.filter(x=>!disposition(x.pt)&&(x.plan.some(t=>t.pending)||x.detail.rows.some(r=>!r.v.closed&&r.issues.length))),
  ...Object.fromEntries(['P1','P2','P3','Sin prioridad'].map(k=>[k,cohort.filter(x=>!disposition(x.pt)&&x.priority===k)])),
+ 'Incidencias abiertas':cohort.filter(x=>unresolved(x.pt).length),
  'Salidas':cohort.filter(x=>x.pt.exit_type&&!x.pt.withdrawn),
  'Cuadernos cerrados':cohort.filter(x=>x.pt.sealed),
  Retiradas:cohort.filter(x=>x.pt.withdrawn)}
@@ -220,7 +226,7 @@ function Workspace({exit}:{exit:()=>void}){
  <button disabled={guard.saving} className="soft" onClick={()=>{if(confirm('Se perderá la copia local. Comprueba los datos del servidor antes de repetir la operación.'))location.reload()}}>Recargar desde el servidor</button>
  </aside>}<fieldset key={draft.version} onChangeCapture={draft.change} disabled={guard.saving||!!pending}>
  {draft.dirty&&!pending&&<aside data-discard="" role="status">{guard.saving?'Guardando…':'Cambios pendientes. Guarda el formulario o descarta los cambios antes de continuar.'}
- <button type="button" className="soft" onClick={()=>{draft.discard()}}>Descartar cambios</button></aside>}<div className="top"><Brand/><nav>{Object.entries({Panel:'Inicio',Pacientes:'Pacientes',Agenda:'Visitas y agenda',Cuestionarios:'Cuestionarios',Estratificación:'Estratificación',Intervenciones:'Intervenciones',Calidad:'Calidad',Exportar:'Exportación',Administración:'Administración',Proyecto:'Proyecto'}).map(([x,label])=><button aria-current={x===tab?'page':undefined} key={x} onClick={()=>go(x)}>{label}</button>)}</nav><b>{offline?'● Simulación':'● Validación'}</b><button className="soft" onClick={exit}>{offline?'Portada':'Cerrar sesión'}</button></div>
+ <button type="button" className="soft" onClick={()=>{draft.discard()}}>Descartar cambios</button></aside>}<div className="top"><Brand/><nav>{Object.entries({Panel:'Inicio',Pacientes:'Pacientes',Agenda:'Visitas y agenda',Cuestionarios:'Cuestionarios',Estratificación:'Estratificación',Intervenciones:'Intervenciones',Calidad:'Calidad',Exportar:'Exportación',Administración:offline?'Coordinación':'Administración',Proyecto:'Proyecto'}).map(([x,label])=><button aria-current={x===tab?'page':undefined} key={x} onClick={()=>go(x)}>{label}</button>)}</nav><b>{offline?'● Simulación':'● Validación'}</b><button className="soft" onClick={exit}>{offline?'Portada':'Cerrar sesión'}</button></div>
  <div className="tools">{tab==='Panel'&&<button className="soft" onClick={()=>aggregateSet(!aggregate)}>{aggregate?'Ver solo el centro activo':'Ver todos los centros'}</button>} Centro activo · <select aria-label="Centro" value={center} onChange={e=>{filterBy('Todos');C(e.target.value);P('');V('');aggregateSet(false);go(['Ficha','Nuevo candidato'].includes(tab)?'Pacientes':tab)}}>{data.centers.map(c=><option value={c.center} key={c.center}>{c.center} · {c.label}</option>)}</select></div>
  {(!draft.dirty||guard.state.kind!=='saved')&&<SaveStatus state={guard.state}/>}{err&&<p role="alert">{err}</p>}
  {tab==='Agenda'&&<Agenda key={center} today={today} items={agenda(cohort,center,today)} open={item=>{
@@ -243,6 +249,7 @@ function Workspace({exit}:{exit:()=>void}){
  <Science data={data} scope={aggregate?'':center} trial={trial} choose={c=>{aggregateSet(!c);if(c){C(c);filterBy('Todos');P('');V('')}}} show={go}/>
  </>}
  {tab==='Proyecto'&&<Study/>}
+ {tab==='Administración'&&offline&&<Coordination key={center} data={data} center={center} trial={trial} go={go} open={pt=>{patient(pt.id);showPage('Cuaderno')}}/>}
  {tab==='Administración'&&<article><h1>Centros disponibles</h1>{data.centers.map(c=><p key={c.center}>{c.center} · {c.label}</p>)}Gestión de cuentas pendiente de activación.</article>}
  {evaluations}
  {['Cuestionarios','Intervenciones','Estratificación'].includes(tab)&&<article><h1>{tab==='Cuestionarios'?'Instrumentos por visita':tab}</h1>
@@ -300,7 +307,8 @@ function Workspace({exit}:{exit:()=>void}){
  <p>S12, S24 y S36 son referencias orientativas.</p></details>
  <details><summary>Evolución CMO · {current?.priority}</summary>
  {current?.history.map(({v,s})=><p key={v.id}>{v.happened} · {v.stage} · P{s.priority} · {s.total} puntos {s.automatic?'· Automática':''} · {s.version}</p>)}</details>
-  {offline&&current&&<Dossier p={p} visits={pv} issues={current.detail.rows.reduce((n,r)=>n+r.issues.length,0)} submit={body=>void save('patients',body,undefined,p)}/>}
+ {offline&&<Deviations key={p.id+nonce} p={p} visits={pv} today={today} submit={deviations=>void save('patients',{deviations},undefined,p)}/>}
+  {offline&&current&&<Dossier externalPending={!p.withdrawn&&!p.exit_type&&!evaluation(p,pv,trial).pair.paired} p={p} visits={pv} issues={current.detail.rows.reduce((n,r)=>n+r.issues.length,0)} submit={body=>void save('patients',body,undefined,p)}/>}
  {p.withdrawn?<p>Consentimiento retirado el {p.withdrawn}</p>:<details><summary>Registrar retirada</summary><form onSubmit={e=>{const f=values(e);if(confirm('¿Confirmar retirada y bloquear nuevas entradas?'))void save('patients',f,undefined,p)}}><input required name="withdrawn" type="date" min={p.exit_on||pv[pv.length-1]?.happened||p.enrolled}/><button>Retirar consentimiento</button></form></details>}</article>}
  {page==='Evolución'&&!pv.length&&<article>Registra la primera visita para ver la evolución.</article>}
  {page==='Evolución'&&current&&<Journey data={current.detail} withdrawn={!!disposition(p)} open={id=>patient(p.id,id)}/>}
