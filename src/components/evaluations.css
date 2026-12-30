@@ -1,0 +1,7 @@
+.eval .overview{margin:18px 0}
+.eval .overview>div{background:#f4f8fc}
+.evaltable{overflow-x:auto}
+.evaltable table{width:100%;border-collapse:collapse;font-size:14px}
+.evaltable th,.evaltable td{text-align:left;padding:12px;border-bottom:1px solid #dfe6ef;white-space:nowrap}
+.evaltable thead{background:#193561;color:white}
+.task{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid #dde5ec;padding:16px 0;margin-top:8px}
