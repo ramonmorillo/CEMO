@@ -1,6 +1,6 @@
 import type {Row} from '../lib/study'
-// Ejemplos del protocolo CEMO, p. 16. Los códigos son locales.
-export const catalogue=['ocrelizumab','ofatumumab','natalizumab','alemtuzumab','cladribina','fingolimod','ozanimod','ponesimod','teriflunomida','baclofeno','tizanidina','amantadina','fampridina'].map((name,i)=>({name,id:'EM'+String(i+1).padStart(2,'0'),group:i<9?'Modificadores de la enfermedad':'Sintomáticos'}))
+// EM01–EM13 según protocolo p. 16. Ampliación documentada en references.json. Los códigos son locales.
+export const catalogue=['ocrelizumab','ofatumumab','natalizumab','alemtuzumab','cladribina','fingolimod','ozanimod','ponesimod','teriflunomida','baclofeno','tizanidina','amantadina','fampridina','fumarato de dimetilo','fumarato de diroximel','siponimod','ublituximab','interferón beta-1a','interferón beta-1b','peginterferón beta-1a','acetato de glatiramero'].map((name,i)=>({name,id:'EM'+String(i+1).padStart(2,'0'),group:i<9||i>=13?'Modificadores de la enfermedad':'Sintomáticos'}))
 export function drugCode(name:string){
  return catalogue.find(x=>x.name===name.trim().toLowerCase())?.id
 }

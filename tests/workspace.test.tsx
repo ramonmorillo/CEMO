@@ -14,7 +14,7 @@ it('cuenta respuestas negativas y ceros sin incluir vacíos',()=>{
  expect(coverage(['a','b','c','d','e'].map(code=>({code})),{a:false,b:0,c:' ',d:null})).toBe(2)
 })
 it('mantiene códigos locales unívocos y admite escritura manual sin clasificar por coincidencias parciales',()=>{
- expect(new Set(catalogue.map(x=>x.id)).size).toBe(13)
+ expect(new Set(catalogue.map(x=>x.id)).size).toBe(21)
  for(const x of catalogue)expect(pharmacyRow({product:drugCode(x.name.toUpperCase()),data:{}}).product).toBe(x.id)
  expect(drugCode('otro medicamento')).toBeUndefined()
  expect(drugCode('interrupción de '+catalogue[0].name)).toBeUndefined()

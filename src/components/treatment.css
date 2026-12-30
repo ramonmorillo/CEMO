@@ -1,0 +1,7 @@
+.rxSearch{background:#f2f7fc;border:1px solid #d5e1ed;border-radius:12px;padding:18px;margin:14px 0}
+.rxSearch .grid{margin:12px 0}
+.rxSearch a{color:#17547f;font-weight:600}
+.rxSearch .rxhead select{width:auto}
+.rxevent{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-left:3px solid #348078;padding:10px 14px;background:white;margin:6px 0}
+.rxevent button{margin-left:auto}
+@media(max-width:640px){.rxSearch .grid{grid-template-columns:minmax(0,1fr)}.rxSearch{padding:10px}.rxevent button{margin:0}}

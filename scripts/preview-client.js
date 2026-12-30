@@ -41,6 +41,7 @@ for(const [i,age] of [42,51,38,47,54,46,49,33].entries()){
     scores.push({id:'s'+visit,center,visit,answers,...measure(v,answers)})
    }
   }
+  if(i===4&&['V0','VF'].includes(stage))Object.assign(records.find(r=>r.visit===visit&&r.data.CLASS==='DMT'),{event:stage==='V0'?'Continuidad confirmada':'Inicio',event_day:happened,product:stage==='V0'?'SIM-A':'SIM-B'})
   if(i!==3)add('Actuación',{ACTION:stage==='V0'?'educación':'seguimiento'})
  }
  if(i===3)p.deviations=[{id:'sim-review-04',visit:id+'-V0',kind:'Estratificación',owner:'Investigación local',detected:enrolled,note:'Caso de prueba. Revisar la estratificación basal pendiente con la fuente simulada.'}]
@@ -77,7 +78,7 @@ export function client(){
  if(key!=='patients'&&(!owner||owner.withdrawn||owner.exit_type||owner.sealed||old?.closed||key!=='visits'&&linked.closed))return fail('Seguimiento bloqueado.')
  if(key==='records'&&update){
  if(!row.change_reason)return fail('Falta el motivo de corrección.')
- row.history=[...(old.history||[]),{revision:row.revision,at:new Date().toISOString(),reason:row.change_reason,before:{...old.data,producto:old.product},after:{...row.data,producto:row.product}}]
+ row.history=[...(old.history||[]),{revision:row.revision,at:new Date().toISOString(),reason:row.change_reason,before:{...old.data,producto:old.product,evento:old.event,fecha:old.event_day,vía:old.route},after:{...row.data,producto:row.product,evento:row.event,fecha:row.event_day,vía:row.route}}]
  }
  if(key==='patients'&&!update){
  row.seq=1+patients.filter(p=>p.center===row.center).length
