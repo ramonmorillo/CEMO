@@ -1,5 +1,6 @@
 import {Agenda} from './components/Agenda'
 import {agenda} from './domain/agenda'
+import {Profile} from './components/Profile'
 import {Journey} from './components/Journey'
 import {journey} from './domain/journey'
 import {inclusionAge,followupQuality} from './domain/analysis'
@@ -38,7 +39,7 @@ function App(){
  const [entered,enter]=useState(false)
  function exit(){if(!offline)void db.auth.signOut({scope:'local'});enter(false);window.scrollTo(0,0)}
  if(!entered)return <Portal enter={()=>{enter(true);window.scrollTo(0,0)}}/>
- return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.0 · Esclerosis múltiple</footer></>
+ return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.1 · Esclerosis múltiple</footer></>
 }
 
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
@@ -237,7 +238,9 @@ function Workspace({exit}:{exit:()=>void}){
  <details><summary>Limitaciones de los datos para el análisis</summary>
  <ul>{Object.entries(contextNotes).map(([k,note])=><li key={k}><strong>{labels[k]} · </strong>{note}</li>)}</ul>
  <p>Un registro de seguridad sin valores numéricos no permite inferir la ausencia de eventos. Los textos quedan en el cuaderno.</p></details><button onClick={()=>out(false)}>CSV + SPSS · ZIP</button> <button onClick={()=>out(true)}>Excel</button></article>}
- {tab==='Ficha'&&p&&<><h1 id="patient-title">{code(p)} · {p.age} años</h1><article><p>Inclusión {p.enrolled} · Consentimiento {p.ci_version} firmado el {p.signed_on} · {p.future_use?'Conservar seudonimizado':'Eliminar al finalizar'}</p>
+ {tab==='Ficha'&&p&&<><div id="patient-title" className="headline"><div><small>CEMO · FICHA INDIVIDUAL</small><h1>{code(p)} · {p.age} años</h1></div><button className="soft" onClick={()=>go('Pacientes')}>Volver a pacientes</button></div>
+ {current&&<Profile key={p.id} {...current} records={data.records} open={(id,part,field)=>patient(p.id,id,part,field)}/>}
+ <article><p>Inclusión {p.enrolled} · Consentimiento {p.ci_version} firmado el {p.signed_on} · {p.future_use?'Conservar seudonimizado':'Eliminar al finalizar'}</p>
  <details id="calendar"><summary>Calendario y seguimiento</summary>
  {current?.plan.map(t=><p key={t.stage}><b>{t.stage}</b> · {t.max&&t.max!==t.min?t.min+' — '+t.max:t.target} · {t.status} {t.visit?.happened}</p>)}
  <p>S12, S24 y S36 son referencias orientativas.</p></details>
@@ -247,7 +250,7 @@ function Workspace({exit}:{exit:()=>void}){
  {current&&<Journey data={current.detail} withdrawn={!!p.withdrawn} open={id=>patient(p.id,id)}/>}
  <article><h2>Visitas</h2>{pv.map(x=><button key={x.id} className={vid===x.id?'':'soft'} onClick={()=>{V(x.id);go('Ficha')}}>{x.stage} · {x.happened} {x.closed?'✓':''}</button>)}
  {!p.withdrawn&&<VisitForm preferred={planned} key={p.id+':'+pv.length+':'+planned} start={p.enrolled} existing={pv.map(x=>x.stage)} submit={f=>void save('visits',{...f,patient:p.id,center,scheduled:f.scheduled==='Programada'})}/>}</article>
- {v&&<article id="visit-detail" key={v.id}><small>{v.happened} · {v.channel} · {v.scheduled?'Programada':'No programada'}</small><h2>{v.stage} · {closed?'Solo lectura':'En curso'} · {records.filter(r=>r.data.ACTION).length} actuaciones</h2>
+ {v&&<article id="visit-detail" key={v.id}><button className="soft" onClick={()=>document.getElementById('patient-title')?.scrollIntoView()}>Volver a la ficha · {code(p)}</button> <small>{v.happened} · {v.channel} · {v.scheduled?'Programada':'No programada'}</small><h2>{v.stage} · {closed?'Solo lectura':'En curso'} · {records.filter(r=>r.data.ACTION).length} actuaciones</h2>
  <p>Sin identificadores personales. Solo información ficticia.</p>
  {['CMO',...sections,'Cuestionarios'].map(t=><button key={t} className={section===t?'':'soft'} onClick={()=>{S(t);E('');guard.reset()}}>{t}{(t==='CMO'?score:records.some(r=>r.section===t))?' ✓':''}</button>)}
  {section==='CMO'&&(score?<><h2>P{score.priority} · {score.total} puntos {score.automatic?'· Automática':''}</h2><details><summary>{score.version}</summary>{model.variables.map(x=><p key={x.code}>{x.label} · {x.options.find(o=>o.value===score.answers[x.code])?.label}</p>)}</details></>:closed?'Sin evaluación':<Scale p={p} v={v} save={save}/>)}

@@ -58,3 +58,6 @@ Prueba sugerida en la simulación del 12/02/2028. Buscar 001-04 en Agenda, prepa
 
 ## Portal y panel 2.0
 Sobre Agenda 1.1 se añaden portada, navegación profesional, panel agregado o por centro y acceso por visita desde tres módulos. El panel incluye visitas abiertas y distingue los pares con V0 y prioridad posterior. El objetivo de 136 solo figura en el agregado. El ámbito de exportación sigue siendo un centro. Simulación local sin persistencia tras recargar. Cuestionarios pendientes de habilitación y administración de consulta. Sin cambios en cuentas, base de datos, dependencias ni paquete público.
+
+## Ficha 2.1
+Sobre el panel 2.0, resumen individual, seis hitos y vistas de clínica, medicación y revisión. Se conservan las variables y las reglas de cálculo previas (protocolo, pp. 16–17). Cada anotación de medicación se vincula a su visita sin inferir continuidad. Pruebas locales con 001-05 para la comparación cerrada y 001-04 para registrar cero brotes previos. Sin cambios en dependencias, esquema, cuentas ni versión pública.
