@@ -1,3 +1,4 @@
+import {pharmacyRow} from '../domain/dossier'
 import {definitions,pairRow,syntax} from '../domain/pairs'
 import {followupQuality} from '../domain/analysis'
 import {contextNotes,sourcePage} from '../domain/trace'
@@ -50,7 +51,7 @@ GET DATA /TYPE=TXT /FILE='${name}.csv' /ENCODING='UTF8'
  /VARIABLES=
 ${cols.map(c=>' em_'+c+' '+(numeric.includes(c)?'F40.0':'A240')).join('\n')}.
 DATASET NAME em_${name}.
-${cols.filter(c=>numeric.includes(c)&&['disp_v0','disp_vf','delta_disp','bmi','disp_pct','delta_edss','edss_v0','edss_vf','EDSS','WEIGHT','HEIGHT','DOSE','VALUE','FATIGUE_SCORE','DISTANCE','MS_DURATION'].includes(c)).map(c=>'FORMATS em_'+c+' (F20.4).').join('\n')}
+${cols.filter(c=>numeric.includes(c)&&['dose','disp_v0','disp_vf','delta_disp','bmi','disp_pct','delta_edss','edss_v0','edss_vf','EDSS','WEIGHT','HEIGHT','DOSE','VALUE','FATIGUE_SCORE','DISTANCE','MS_DURATION'].includes(c)).map(c=>'FORMATS em_'+c+' (F20.4).').join('\n')}
 EXECUTE.\n`)
  }
  const clinical=fields.filter(f=>f.type!=='texto')
@@ -87,6 +88,11 @@ EXECUTE.\n`)
  }
  const links=['subject','visit','stage','record_id']
  dataset('registros',[...links,'section','revision',...clinical.map(f=>f.code)],records.map(r=>({...r.data,...trace(r),section:r.section,revision:r.revision})),['revision',...numeric])
+ if(import.meta.env.MODE==='offline'){
+ dataset('seguimiento',['subject','exit_type','exit_on','exit_reason','withdrawn','sealed','seal_reason'],patients.map(p=>({...p,subject:code(p)})),[])
+ dataset('farmacos',[...links,'product','drug_class','dose','unit','frequency','changed','reason'],records.filter(r=>r.section==='Medicación').map(r=>({...trace(r),...pharmacyRow(r)})),['dose','changed'])
+ dataset('cambios',[...links,'revision','at','reason'],records.flatMap(r=>(r.history||[]).map((h:Row)=>({...trace(r),revision:h.revision,at:h.at,reason:h.reason}))),['revision'])
+ }
  const codes=model.variables.map(x=>x.code)
  dataset('prioridad',[...links,'version','total','priority','automatic',...codes],scores.map(r=>({...r.answers,...trace(r),version:r.version,total:r.total,automatic:r.automatic,priority:r.priority})),['total','priority','automatic',...codes])
  dataset('diccionario',['code','label','section','type','visits','page','note','exported'],fields.map(f=>({...f,page:sourcePage(f),note:f.type==='texto'?'Texto libre excluido del análisis':contextNotes[f.code],label:labels[f.code],exported:f.type!=='texto'})),['page','exported'])
@@ -100,7 +106,7 @@ EXECUTE.\n`)
  dataset('cobertura',['stage','code','included','no_visit','visits','open_visits','observed','blank'],coverage,
  ['included','no_visit','visits','open_visits','observed','blank'])
  dataset('control',['center_code','export_utc','format_version','model_version','patients','visits','records','scores','edss_pairs','withdrawals'],[{
- center_code:'C'+center,export_utc:stamp,format_version:'CEMO-2.6',model_version:model.version,
+ center_code:'C'+center,export_utc:stamp,format_version:'CEMO-2.8',model_version:model.version,
  patients:patients.length,visits:visits.length,records:records.length,scores:scores.length,
  edss_pairs:book.pacientes.slice(1).filter(row=>row[row.length-2]===1).length,
  withdrawals:patients.filter(p=>p.withdrawn).length
@@ -118,7 +124,9 @@ EXECUTE.\n`)
  ].join('\n')+'\n')
  add('modelo.json',JSON.stringify(model,null,2))
  add('LEEME.txt',[
- 'CEMO-2.6 · Solo simulación · Centro '+center+' · '+stamp,
+ 'CEMO-2.8 · Solo simulación · Centro '+center+' · '+stamp,
+ ...(import.meta.env.MODE==='offline'?['SIMULACIÓN. seguimiento distingue salida, retirada y cierre. sealed y at son marcas UTC de la sesión local, no fechas clínicas. Los motivos y las clasificaciones están en validación.',
+ 'farmacos vincula códigos ficticios por registro. Las unidades y frecuencias no catalogadas quedan vacías. No combinar dosis sin validar su contexto. cambios enumera ediciones y motivos sin exportar valores libres.']:[]),
  'Para reproducir el panel usa pares.csv y guia_pares.csv. Ejecuta pares.sps y luego analisis_pares.sps en la misma sesión de SPSS desde la carpeta extraída. Los CSV usan coma y punto decimal.',
  'Una fila por participante. scope_ok exige edad superior a 18, sin retirada y con basal y final cerradas y final en ventana. Las visitas intermedias no condicionan este indicador.',
  'Las medidas de pares quedan vacías si no cumplen su propio indicador ok_. Balance muestra cobertura. Las dispensaciones superiores al 100 % requieren revisión. Los brotes se refieren a periodos distintos.',

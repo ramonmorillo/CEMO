@@ -6,8 +6,8 @@ type Props={patients:Row[],visits:Row[],trial:Trial,update:(t:Trial)=>void,exter
 const fmt=(n:number|null)=>n==null?'—':n.toLocaleString('es-ES',{maximumFractionDigits:2})
 export function Evaluations({patients,visits,trial,update,external,switchMode}:Props){
  const [filter,set]=useState('Todas')
- const rows=patients.filter(p=>!p.withdrawn).map(p=>({id:code(p),...evaluation(p,visits,trial)}))
- const tasks=rows.flatMap(r=>r.points.filter(x=>x.key).map(x=>({...x,id:r.id})))
+ const rows=patients.filter(p=>!p.withdrawn&&!p.exit_type).map(p=>({id:code(p),...evaluation(p,visits,trial)}))
+ const tasks=rows.flatMap(r=>r.points.filter(x=>x.key&&(!external||!patients.some(p=>code(p)===r.id&&p.sealed))).map(x=>({...x,id:r.id})))
  const pairs=rows.filter(r=>r.eligible)
  function download(){
  const url=URL.createObjectURL(new Blob(['\ufeff'+trialCsv(rows)],{type:'text/csv;charset=utf-8'}))
@@ -25,7 +25,7 @@ export function Evaluations({patients,visits,trial,update,external,switchMode}:P
  return <article className="eval"><small>CEMO · CUESTIONARIOS</small><h1>Experiencia del paciente</h1>
  <div className="notice">Simulación independiente de los registros clínicos. Sin datos reales. Las pruebas se pierden al recargar o salir del entorno profesional.</div>
  <div className="overview">{['Pendiente','Incompleto','Completo'].map(l=><div key={l}>{l}<strong>{tasks.filter(t=>t.label===l).length} de {tasks.length}</strong>Evaluaciones IEXPAC</div>)}
- <div>Pares disponibles<strong>{pairs.length} de {rows.length}</strong>Participantes sin retirada</div></div>
+ <div>Pares disponibles<strong>{pairs.length} de {rows.length}</strong>Sin retirada ni salida anticipada</div></div>
  <div className="headline"><button onClick={switchMode}>Simular evaluación externa</button><button className="soft" disabled={!rows.length} onClick={download}>Descargar CSV de prueba</button></div>
  <h2>IEXPAC · Comparación basal y final</h2>
  <p>Para esta prueba se requieren dos visitas cerradas, edad de inclusión válida, visita final en ventana y dos evaluaciones completas. El cambio es final menos basal. No se imputan respuestas.</p>
