@@ -1,3 +1,4 @@
+import {references,version as catalogueVersion} from '../domain/treatment'
 import {eventRows} from '../domain/deviations'
 import {catalogue} from '../domain/workspace'
 import {pharmacyRow} from '../domain/dossier'
@@ -92,9 +93,10 @@ EXECUTE.\n`)
  dataset('registros',[...links,'section','revision',...clinical.map(f=>f.code)],records.map(r=>({...r.data,...trace(r),section:r.section,revision:r.revision})),['revision',...numeric])
  if(import.meta.env.MODE==='offline'){
  dataset('incidencias',['subject','event_id','kind','detected','owner','visit','status','resolved','outcome'],patients.flatMap(p=>eventRows(p,code(p))),[])
- dataset('catalogo_em',['id','name','group'],catalogue,[])
+ dataset('catalogo_em',['id','name','group','version'],catalogue.map(x=>({...x,version:catalogueVersion})),[])
+ dataset('referencias_em',['id','brand','url'],references,[])
  dataset('seguimiento',['subject','exit_type','exit_on','exit_reason','withdrawn','sealed','seal_reason'],patients.map(p=>({...p,subject:code(p)})),[])
- dataset('farmacos',[...links,'product','drug_class','dose','unit','frequency','changed','reason'],records.filter(r=>r.section==='Medicación').map(r=>({...trace(r),...pharmacyRow(r)})),['dose','changed'])
+ dataset('farmacos',[...links,'product','event','event_day','route','drug_class','dose','unit','frequency','changed','reason'],records.filter(r=>r.section==='Medicación').map(r=>({...trace(r),event:r.event,event_day:r.event_day,route:r.route,...pharmacyRow(r)})),['dose','changed'])
  dataset('cambios',[...links,'revision','at','reason'],records.flatMap(r=>(r.history||[]).map((h:Row)=>({...trace(r),revision:h.revision,at:h.at,reason:h.reason}))),['revision'])
  }
  const codes=model.variables.map(x=>x.code)
@@ -110,7 +112,7 @@ EXECUTE.\n`)
  dataset('cobertura',['stage','code','included','no_visit','visits','open_visits','observed','blank'],coverage,
  ['included','no_visit','visits','open_visits','observed','blank'])
  dataset('control',['center_code','export_utc','format_version','model_version','patients','visits','records','scores','edss_pairs','withdrawals'],[{
- center_code:'C'+center,export_utc:stamp,format_version:'CEMO-3.0',model_version:model.version,
+ center_code:'C'+center,export_utc:stamp,format_version:'CEMO-3.1',model_version:model.version,
  patients:patients.length,visits:visits.length,records:records.length,scores:scores.length,
  edss_pairs:book.pacientes.slice(1).filter(row=>row[row.length-2]===1).length,
  withdrawals:patients.filter(p=>p.withdrawn).length
@@ -128,9 +130,9 @@ EXECUTE.\n`)
  ].join('\n')+'\n')
  add('modelo.json',JSON.stringify(model,null,2))
  add('LEEME.txt',[
- 'CEMO-3.0 · Solo simulación · Centro '+center+' · '+stamp,
+ 'CEMO-3.1 · Solo simulación · Centro '+center+' · '+stamp,
  ...(import.meta.env.MODE==='offline'?['SIMULACIÓN. incidencias incluye estados y fechas sin descripción libre. seguimiento distingue salida, retirada y cierre. sealed y at son marcas UTC de la sesión local, no fechas clínicas. Los motivos y las clasificaciones están en validación.',
- 'farmacos vincula códigos ficticios por registro. Las unidades y frecuencias no catalogadas quedan vacías. No combinar dosis sin validar su contexto. cambios enumera ediciones y motivos sin exportar valores libres.']:[]),
+ 'farmacos incluye evento, fecha y vía documentados. EM identifica principios activos locales y SIM identifica ejemplos ficticios. referencias_em es una tabla de consulta. No asigna marca ni presentación y no acredita comercialización. Las unidades y frecuencias no catalogadas quedan vacías. No combinar dosis sin validar su contexto. cambios enumera ediciones y motivos sin exportar valores libres.']:[]),
  'Para reproducir el panel usa pares.csv y guia_pares.csv. Ejecuta pares.sps y luego analisis_pares.sps en la misma sesión de SPSS desde la carpeta extraída. Los CSV usan coma y punto decimal.',
  'Una fila por participante. scope_ok exige edad superior a 18, sin retirada y con basal y final cerradas y final en ventana. Las visitas intermedias no condicionan este indicador.',
  'Las medidas de pares quedan vacías si no cumplen su propio indicador ok_. Balance muestra cobertura. Las dispensaciones superiores al 100 % requieren revisión. Los brotes se refieren a periodos distintos.',

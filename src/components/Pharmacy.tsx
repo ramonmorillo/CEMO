@@ -1,3 +1,4 @@
+import {History} from './Treatment'
 import {useState} from 'react'
 import {clinicalForm} from '../domain/forms'
 import {labels} from '../domain/labels'
@@ -29,6 +30,7 @@ export function Pharmacy({rows,records,withdrawn,open}:Props){
  'Seguridad':'Solo controles habituales. Una visita sin anotaciones no descarta eventos adversos.',
  'Actuación':'Se muestra la prioridad registrada en cada visita. Las actuaciones corresponden a intervenciones documentadas.'
  } as Record<string,string>)[part]}</p>
+ {part==='Medicación'&&<History key={selected} visits={shown.map(x=>x.v)} records={records} open={open}/>}
  {!eligible.length&&<p>{rows.length?'Esta sección no está prevista en la visita seleccionada.':'Aún no hay visitas.'}</p>}
  {eligible.map(({v,score,ratio})=>{
  const entries=records.filter(r=>r.center===v.center&&r.visit===v.id&&r.section===part)
@@ -41,8 +43,8 @@ export function Pharmacy({rows,records,withdrawn,open}:Props){
  {changed&&!score&&<button className="soft" onClick={()=>open(v.id,'CMO')}>Cambio registrado · Revisar estratificación</button>}
  {!entries.length&&<p>Sin registros en esta visita.</p>}
  {part==='Medicación'&&meds.length>0&&<p>{meds.length} anotaciones con medicamento · {meds.filter(r=>r.data.CLASS==='DMT').length} de tratamiento modificador</p>}
- {entries.map(({id,data:d})=><div key={id} className="rxitem">
- {part==='Medicación'?<div className="drugrow"><div><small>{groups[d.CLASS]||'Sin clasificar'}</small><br/><b>{value(d.DRUG)}</b></div>
+ {entries.map(({id,data:d,route,event,event_day})=><div key={id} className="rxitem">
+ {part==='Medicación'?<div className="drugrow"><div><small>{groups[d.CLASS]||'Sin clasificar'}</small><br/><b>{value(d.DRUG)}</b>{event&&<p>{event} · {event_day}</p>}{route&&<span> · {route}</span>}</div>
  <div>Dosis · {value(d.DOSE)} {d.UNIT}<br/>Frecuencia · {value(d.FREQUENCY)}</div>
  <div>Cambio · {value(d.DMT_CHANGE)}<br/>{d.CLASS==='previo'?'Motivo de discontinuación':'Motivo'} · {value(d.REASON)}
  {(d.CLASS==='previo'||d.DMT_CHANGE===true)&&!d.REASON&&<strong> · Revisar motivo</strong>}</div></div>:

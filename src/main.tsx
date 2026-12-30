@@ -1,8 +1,10 @@
+import {Treatment} from './components/Treatment'
+import {eventError} from './domain/treatment'
 import {evaluation} from './domain/evaluations'
 import {Coordination,Deviations} from './components/Coordination'
 import {unresolved} from './domain/deviations'
 import {VisitBlocks} from './components/VisitBlocks'
-import {groupsOf,coverage,catalogue,drugCode} from './domain/workspace'
+import {groupsOf,coverage,drugCode} from './domain/workspace'
 import {Dossier,VisitReport} from './components/Dossier'
 import {changes,units,frequencies,products,disposition} from './domain/dossier'
 import {edssValid,dateWarning} from './domain/checks'
@@ -51,7 +53,7 @@ function App(){
  const [entered,enter]=useState(false)
  function exit(){if(!offline)void db.auth.signOut({scope:'local'});enter(false);window.scrollTo(0,0)}
  if(!entered)return <Portal enter={()=>{enter(true);window.scrollTo(0,0)}}/>
- return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 3.0 · Esclerosis múltiple</footer></>
+ return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 3.1 · Esclerosis múltiple</footer></>
 }
 
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
@@ -93,17 +95,19 @@ function Entry({v,section,row,save}:{v:Row,section:string,row?:Row,save:Save}){
  if(data.EDSS!=null&&!edssValid(data.EDSS)){msg('Revisa la EDSS. Valores admitidos de 0 a 10 en pasos de 0,5, excepto 0,5.');return}
  if(section==='Medicación'&&!data.DRUG){msg('Falta el nombre del medicamento.');return}
  if(!Object.keys(data).length){msg('Completa algún campo.');return}
+ if(offline&&section==='Medicación'){
+ const problem=eventError(f,v.happened)
+ if(problem){msg(problem);return}
+ }
  const body=row?{revision:row.revision+1,data}:{visit:v.id,center:v.center,section,data}
- const extra=offline?{...(row?{change_reason:f.change_reason}:{}),...(section==='Medicación'?{product:drugCode(drug)||f.product||null}:{})}:{}
+ const extra=offline?{...(row?{change_reason:f.change_reason}:{}),...(section==='Medicación'?{product:drugCode(drug)||f.product||null,event:f.event||null,event_day:f.event_day||null,route:f.route||null}:{})}:{}
  void save('records',{...body,...extra},undefined,row)
  }}>
  {section==='Seguridad'&&<p>Registra únicamente resultados del seguimiento habitual. El estudio no requiere pruebas adicionales.</p>}
  {section==='Medicación'&&<p>DMT indica el tratamiento modificador en esta visita. Para un tratamiento previo, registra el motivo de discontinuación si está disponible.</p>}
  {section==='Medicación'&&(offline?<p>Usa el catálogo del protocolo o escribe un ejemplo ficticio. CIMA está desactivada. Elige el tipo de tratamiento según la visita.</p>:<Cima choose={set}/>)}
  {offline&&row&&<label>Justificación de la corrección<select name="change_reason" required><option value="">Selecciona el motivo</option>{options(changes)}</select></label>}
- {offline&&section==='Medicación'&&<label>Catálogo de esclerosis múltiple · protocolo p. 16
- <select aria-label="Catálogo de esclerosis múltiple" value={drugCode(drug)||''} onChange={e=>set(catalogue.find(x=>x.id===e.target.value)?.name||'')}>
- <option value="">Entrada manual</option>{['Modificadores de la enfermedad','Sintomáticos'].map(g=><optgroup key={g} label={g}>{catalogue.filter(x=>x.group===g).map(x=><option key={x.id} value={x.id}>{x.name} · {x.id}</option>)}</optgroup>)}</select></label>}
+ {offline&&section==='Medicación'&&<Treatment drug={drug} set={set} row={row} date={v.happened}/>}
  {offline&&section==='Medicación'&&!drugCode(drug)&&<label>Código ficticio para exportación<select name="product" defaultValue={row?.product||''}><option value="">Sin codificar</option>{options(products)}</select></label>}
  {groupsOf(fields,section).map(([name,list],idx)=><details className="formBlock" key={name} open={idx===0}>
  <summary>{name}<span>{coverage(list,{...observed,DRUG:drug})} / {list.length}</span></summary>
@@ -331,7 +335,7 @@ function Workspace({exit}:{exit:()=>void}){
  select={part=>{S(part);E('');guard.reset();requestAnimationFrame(()=>document.getElementById('sectionTarget')?.scrollIntoView())}}/>}
  {section==='CMO'&&(score?<><details open><summary>{score.version}</summary>{model.variables.map(x=><p key={x.code}>{x.label} · {x.options.find(o=>o.value===score.answers[x.code])?.label}</p>)}</details></>:closed?'Sin evaluación':<Scale p={p} v={v} save={save}/>)}
  {section==='Cuestionarios'&&<Questionnaires stage={v.stage}/>}
- {sections.includes(section)&&<><h3>{section}</h3>{matches.map(r=><div className="summary" key={r.id}>{Object.entries(r.data).map(([k,x])=><span key={k}>{labels[k]} · <b>{x===true?'Sí':x===false?'No':String(x)}</b> </span>)}{!closed&&<button onClick={()=>E(edit===r.id?'':r.id)}>{edit===r.id?'Cancelar edición':'Editar'}</button>}</div>)}
+ {sections.includes(section)&&<><h3>{section}</h3>{matches.map(r=><div className="summary" key={r.id}>{r.event&&<b>{r.event} · {r.event_day}</b>}{r.route&&<span>Vía · {r.route}</span>}{Object.entries(r.data).map(([k,x])=><span key={k}>{labels[k]} · <b>{x===true?'Sí':x===false?'No':String(x)}</b> </span>)}{!closed&&<button onClick={()=>E(edit===r.id?'':r.id)}>{edit===r.id?'Cancelar edición':'Editar'}</button>}</div>)}
  {!closed&&(!matches.length||repeat||row)&&<Entry key={section+nonce+edit} v={v} section={section} row={row} save={save}/>}</>}
  {v.closed&&<Review key={v.id} visit={v} subject={code(p)} records={records} score={score} withdrawn={!!disposition(p)}/>}
  {!closed&&<div className="close">{queue.length>0&&<p>Quedan {queue.length} pendientes locales. Revísalos en CMO antes del cierre. No se guardan en la visita.</p>}<h3>Revisión antes del cierre · {v.stage}</h3>
