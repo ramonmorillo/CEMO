@@ -1,3 +1,5 @@
+import {Evaluations} from './components/Evaluations'
+import type {Trial} from './domain/evaluations'
 import {CmoPlan,Dimensions} from './components/CmoPlan'
 import {Agenda} from './components/Agenda'
 import {agenda} from './domain/agenda'
@@ -40,7 +42,7 @@ function App(){
  const [entered,enter]=useState(false)
  function exit(){if(!offline)void db.auth.signOut({scope:'local'});enter(false);window.scrollTo(0,0)}
  if(!entered)return <Portal enter={()=>{enter(true);window.scrollTo(0,0)}}/>
- return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.3 · Esclerosis múltiple</footer></>
+ return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.4 · Esclerosis múltiple</footer></>
 }
 
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
@@ -110,6 +112,7 @@ function Scale({p,v,save}:{p:Row,v:Row,save:Save}){
 function Workspace({exit}:{exit:()=>void}){
  const [aggregate,aggregateSet]=useState(true)
  const [data,set]=useState<Record<string,Row[]>>(),[center,C]=useState(''),[pid,P]=useState(''),[vid,V]=useState(''),[tab,T]=useState('Panel'),[section,S]=useState(''),[edit,E]=useState(''),[err,msg]=useState(''),[nonce,N]=useState(0)
+ const [trial,updateTrial]=useState<Trial>({}),[external,mode]=useState(false)
  const [tasks,setTasks]=useState<Record<string,string[]>>({})
  const [planned,planStage]=useState('')
  const [filter,filterBy]=useState('Todos')
@@ -186,6 +189,8 @@ function Workspace({exit}:{exit:()=>void}){
  ...Object.fromEntries(['P1','P2','P3','Sin prioridad'].map(k=>[k,cohort.filter(x=>!x.pt.withdrawn&&x.priority===k)])),
  Retiradas:cohort.filter(x=>x.pt.withdrawn)}
  async function out(excel:boolean){try{await download(await refresh(),center,excel)}catch{msg('Exportación interrumpida. Verifica la conexión y los permisos.')}}
+ const evaluations=offline&&tab==='Cuestionarios'?<Evaluations key={center} patients={patients} visits={visits} trial={trial} update={updateTrial} external={external} switchMode={()=>{mode(!external);window.scrollTo(0,0)}}/>:null
+ if(external&&evaluations)return evaluations
  return <>{pending&&<aside data-discard="" role="alert">
  <strong>Guardado sin confirmar</strong>
  <p>Conservamos los datos en esta pestaña. Al recuperar la conexión, comprueba el registro. Si falta, se reintentará con el mismo identificador.</p>
@@ -212,10 +217,11 @@ function Workspace({exit}:{exit:()=>void}){
  {tab==='Panel'&&<Panel data={data} scope={aggregate?'':center} today={today} show={go}/>}
  {tab==='Proyecto'&&<Study/>}
  {tab==='Administración'&&<article><h1>Centros disponibles</h1>{data.centers.map(c=><p key={c.center}>{c.center} · {c.label}</p>)}Gestión de cuentas pendiente de activación.</article>}
- {['Cuestionarios','Intervenciones','Estratificación'].includes(tab)&&<article><h1>{tab}</h1>
+ {evaluations}
+ {['Cuestionarios','Intervenciones','Estratificación'].includes(tab)&&<article><h1>{tab==='Cuestionarios'?'Instrumentos por visita':tab}</h1>
  <p>{tab==='Cuestionarios'?'Consulta de instrumentos por visita. La recogida está pendiente de habilitación.':'Seleccione una visita para consultar o completar su registro.'}</p>
  {!visits.length&&'No hay visitas en este centro.'}
- {visits.map(w=>{
+ {visits.filter(w=>tab!=='Cuestionarios'||['V0','S24','VF'].includes(w.stage)).map(w=>{
  const part=tab==='Intervenciones'?'Actuación':tab==='Estratificación'?'CMO':tab
  const sc=scores.find(s=>s.visit===w.id)
  const pt=patients.find(x=>x.id===w.patient)
