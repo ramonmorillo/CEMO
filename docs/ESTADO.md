@@ -76,3 +76,6 @@ Sobre 2.4 se añade un panel descriptivo con selección de hospital. Se conserva
 
 ## Exportación científica 2.6
 Sobre el panel 2.5 se añade pares por sujeto, balance por medida, guia_pares y analisis_pares.sps. Los criterios comunes se comparten con el panel. Se conservan las columnas históricas de disponibilidad técnica en pacientes y control. Los indicadores de ausencia no distinguen por sí solos entre seguimiento pendiente y pérdida definitiva. La simulación de IEXPAC sigue separada. No hay cambios en dependencias, esquema, cuentas ni publicación. Sintaxis no ejecutada en IBM SPSS.
+
+## Revisión local 2.7
+Sobre 2.6 se verificaron EDSS 99, cierre sin CMO y S36 el día de inclusión. Se añaden validación en interfaz según https://www.edmus.org/en/proj/ms_edss.html, confirmación de diferencias frente a fechas orientativas y reconocimiento temporal de CMO ausente. No se imputa el dato ni se impone una ventana intermedia. Las confirmaciones no sustituyen un motivo auditable. Pendiente aplicar y verificar controles de servidor por separado. Conciliar referencia de reclutamiento y fechas con el promotor. Sin cambios en dependencias, esquema, cuentas o publicación.
