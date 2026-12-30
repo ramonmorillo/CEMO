@@ -37,7 +37,7 @@ export function VisitReport({p,v,records,score}:{p:Row,v:Row,records:Row[],score
  {Array.from(new Set([...Object.keys(h.before),...Object.keys(h.after)])).filter(k=>h.before[k]!==h.after[k]).map(k=><p key={k}>{labels[k]||k} · {display(h.before[k])} → {display(h.after[k])}</p>)}</div>)}</details>
  {visible&&createPortal(<div className="reportMask" role="dialog" aria-modal="true" aria-label="Informe de visita" onKeyDown={e=>{if(e.key==='Escape')toggle(false)}}><article>
  <button autoFocus onClick={()=>toggle(false)}>Volver a la visita</button> <button onClick={()=>window.print()}>Imprimir o guardar PDF</button>
- <h1>CEMO · {code(p)} · {v.stage}</h1><b>SIMULACIÓN · Solo datos ficticios · 2.8</b>
+ <h1>CEMO · {code(p)} · {v.stage}</h1><b>SIMULACIÓN · Solo datos ficticios · 2.9</b>
  <p>{v.happened} · {v.channel} · {v.scheduled?'Programada':'No programada'} · {v.closed?'Cerrada':disposition(p)?'Bloqueada':'Abierta'} · {disposition(p)||'Seguimiento abierto'}</p>
  <h2>{score?'P'+score.priority+' · '+score.total+' puntos · '+score.version:'Sin estratificación en esta visita'}</h2>
  {!records.length&&<p>Sin anotaciones.</p>}

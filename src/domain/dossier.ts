@@ -1,3 +1,4 @@
+import {catalogue} from './workspace'
 import type {Row} from '../lib/study'
 export const units=['mg','µg','g','ml','UI','comprimido','cápsula']
 export const frequencies=['diaria','dos veces al día','semanal','quincenal','mensual','semestral','a demanda','otra']
@@ -12,5 +13,5 @@ export function ready(p:Row,visits:Row[]){
 }
 export function pharmacyRow(r:Row){
  const d=r.data
- return {product:products.includes(r.product)?r.product:null,drug_class:d.CLASS,dose:d.DOSE,unit:units.includes(d.UNIT)?d.UNIT:null,frequency:frequencies.includes(d.FREQUENCY)?d.FREQUENCY:null,changed:d.DMT_CHANGE,reason:d.REASON}
+ return {product:(products.includes(r.product)||catalogue.some(x=>x.id===r.product))?r.product:null,drug_class:d.CLASS,dose:d.DOSE,unit:units.includes(d.UNIT)?d.UNIT:null,frequency:frequencies.includes(d.FREQUENCY)?d.FREQUENCY:null,changed:d.DMT_CHANGE,reason:d.REASON}
 }
