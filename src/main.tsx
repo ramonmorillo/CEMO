@@ -1,3 +1,4 @@
+import {CmoPlan,Dimensions} from './components/CmoPlan'
 import {Agenda} from './components/Agenda'
 import {agenda} from './domain/agenda'
 import {Profile} from './components/Profile'
@@ -39,7 +40,7 @@ function App(){
  const [entered,enter]=useState(false)
  function exit(){if(!offline)void db.auth.signOut({scope:'local'});enter(false);window.scrollTo(0,0)}
  if(!entered)return <Portal enter={()=>{enter(true);window.scrollTo(0,0)}}/>
- return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.2 · Esclerosis múltiple</footer></>
+ return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.3 · Esclerosis múltiple</footer></>
 }
 
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
@@ -99,6 +100,7 @@ function Scale({p,v,save}:{p:Row,v:Row,save:Save}){
  const r=stratify(p.age,a)
  return <form onSubmit={e=>{e.preventDefault();void save('scores',{center:p.center,visit:v.id,answers:a})}}>
  <p>Edad de inclusión, {p.age} años. Comprueba todas las respuestas antes de guardar. La estratificación confirmada queda fijada a esta visita.</p>
+ <Dimensions answers={a}/>
  {model.blocks.map(b=><div key={b.code}><h3>{b.label}</h3><div className="grid">{adultForm.filter(x=>x.block===b.code).map(x=><label key={x.code}>{x.code} · {x.code==='A02'?'Edad en la inclusión':x.label}<select required name={x.code} value={a[x.code]??''} disabled={x.code==='A02'} onChange={e=>{const next={...a};if(e.target.value)next[x.code]=e.target.value;else delete next[x.code];set(next)}}><option value="">Sin contestar</option>{x.options.map(o=><option key={o.value} value={o.value}>{x.code==='A02'&&o.value==='0'?p.age===18?'18 (registro previo)':'19–65':o.label} · {o.forcePriority?'P1':o.points}</option>)}</select></label>)}</div></div>)}
  <progress aria-label="Respuestas CMO" max={adultForm.length} value={adultForm.length-r.missing.length}/> {adultForm.length-r.missing.length} de {adultForm.length} respuestas
  {r.appliedExceptions.length>0&&<p>Prioridad automática · {r.appliedExceptions.join(', ')}</p>}
@@ -108,6 +110,7 @@ function Scale({p,v,save}:{p:Row,v:Row,save:Save}){
 function Workspace({exit}:{exit:()=>void}){
  const [aggregate,aggregateSet]=useState(true)
  const [data,set]=useState<Record<string,Row[]>>(),[center,C]=useState(''),[pid,P]=useState(''),[vid,V]=useState(''),[tab,T]=useState('Panel'),[section,S]=useState(''),[edit,E]=useState(''),[err,msg]=useState(''),[nonce,N]=useState(0)
+ const [tasks,setTasks]=useState<Record<string,string[]>>({})
  const [planned,planStage]=useState('')
  const [filter,filterBy]=useState('Todos')
  const guard=useSave()
@@ -171,6 +174,11 @@ function Workspace({exit}:{exit:()=>void}){
  const today=offline?'2028-02-12':localDay()
  const cohort=patients.map(pt=>({pt,detail:journey(pt,visits,data.records,scores),...followup(pt,visits,scores,data.records,today)}))
  const current=cohort.find(x=>x.pt.id===pid)
+ const prior=current?.history.filter(x=>v&&x.v.happened<v.happened)||[]
+ const last=prior[0]
+ const previous=last&&prior.every(x=>x.v.happened!==last.v.happened||x.s.priority===last.s.priority)?{priority:last.s.priority,date:last.v.happened}:undefined
+ const taskKey=[center,pid,vid].join('/')
+ const queue=tasks[taskKey]||[]
  const groups:Record<string,typeof cohort>={
  Todos:cohort,
  'Visitas abiertas':cohort.filter(x=>!x.pt.withdrawn&&x.open),
@@ -254,13 +262,17 @@ function Workspace({exit}:{exit:()=>void}){
  {!p.withdrawn&&<VisitForm preferred={planned} key={p.id+':'+pv.length+':'+planned} start={p.enrolled} existing={pv.map(x=>x.stage)} submit={f=>void save('visits',{...f,patient:p.id,center,scheduled:f.scheduled==='Programada'})}/>}</article>
  {v&&<article id="visit-detail" key={v.id}><button className="soft" onClick={()=>document.getElementById('patient-title')?.scrollIntoView()}>Volver a la ficha · {code(p)}</button> <small>{v.happened} · {v.channel} · {v.scheduled?'Programada':'No programada'}</small><h2>{v.stage} · {closed?'Solo lectura':'En curso'} · {records.filter(r=>r.data.ACTION).length} actuaciones</h2>
  <p>Sin identificadores personales. Solo información ficticia.</p>
+ {(!section||section==='CMO'||section==='Actuación'||(section==='Medicación'&&records.some(r=>r.data.DMT_CHANGE===true)))&&<CmoPlan score={score} previous={previous} records={records} locked={!!closed} stage={v.stage} pending={queue}
+ toggle={item=>setTasks({...tasks,[taskKey]:queue.includes(item)?queue.filter(i=>i!==item):[...queue,item]})}
+ select={part=>{S(part);E('');guard.reset();requestAnimationFrame(()=>document.getElementById('form-sections')?.scrollIntoView())}}/>}
+ <div id="form-sections"/>
  {['CMO',...sections,'Cuestionarios'].map(t=><button key={t} className={section===t?'':'soft'} onClick={()=>{S(t);E('');guard.reset()}}>{t}{(t==='CMO'?score:records.some(r=>r.section===t))?' ✓':''}</button>)}
- {section==='CMO'&&(score?<><h2>P{score.priority} · {score.total} puntos {score.automatic?'· Automática':''}</h2><details><summary>{score.version}</summary>{model.variables.map(x=><p key={x.code}>{x.label} · {x.options.find(o=>o.value===score.answers[x.code])?.label}</p>)}</details></>:closed?'Sin evaluación':<Scale p={p} v={v} save={save}/>)}
+ {section==='CMO'&&(score?<><details open><summary>{score.version}</summary>{model.variables.map(x=><p key={x.code}>{x.label} · {x.options.find(o=>o.value===score.answers[x.code])?.label}</p>)}</details></>:closed?'Sin evaluación':<Scale p={p} v={v} save={save}/>)}
  {section==='Cuestionarios'&&<Questionnaires stage={v.stage}/>}
  {sections.includes(section)&&<><h3>{section}</h3>{matches.map(r=><div className="summary" key={r.id}>{Object.entries(r.data).map(([k,x])=><span key={k}>{labels[k]} · <b>{x===true?'Sí':x===false?'No':String(x)}</b> </span>)}{!closed&&<button onClick={()=>E(edit===r.id?'':r.id)}>{edit===r.id?'Cancelar edición':'Editar'}</button>}</div>)}
  {!closed&&(!matches.length||repeat||row)&&<Entry key={section+nonce+edit} v={v} section={section} row={row} save={save}/>}</>}
  {v.closed&&<Review key={v.id} visit={v} subject={code(p)} records={records} score={score} withdrawn={!!p.withdrawn}/>}
- {!closed&&<div className="close"><h3>Revisión antes del cierre · {v.stage}</h3>
+ {!closed&&<div className="close">{queue.length>0&&<p>Quedan {queue.length} pendientes locales. Revísalos en CMO antes del cierre. No se guardan en la visita.</p>}<h3>Revisión antes del cierre · {v.stage}</h3>
   {current?.missing.includes(v)&&<p>Revisar la estratificación CMO antes de cerrar esta visita.</p>}
  <p>{score?'CMO confirmado · P'+score.priority:'Sin estratificación en esta visita'} · {records.length} registros guardados</p>
  <p>Secciones sin registros (según proceda) · {sections.filter(t=>!records.some(r=>r.section===t)).join(', ')||'Ninguna'}</p>

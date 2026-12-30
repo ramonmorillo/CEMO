@@ -1,0 +1,10 @@
+.dimensions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.dimensions>div{background:#eff5fa;padding:14px;border-radius:8px;font-size:13px;color:#183866}
+.dimensions progress{display:block;width:100%;accent-color:#287873;height:10px;margin:8px 0}
+.cmoplan{border:1px solid #d6e0e9;border-radius:12px;padding:18px;margin:14px 0;font-size:14px}
+.cmoplan h3{margin:8px 0}
+.cmoplan .level{padding:14px 0;border-top:1px solid #d6e0e9}
+.level>div{margin-top:7px}
+.level button.soft{font-size:12px;padding:5px 8px}
+.level button[aria-pressed=true]{background:#fff0d6;color:#713d00}
+@media(max-width:700px){.dimensions{grid-template-columns:repeat(2,1fr)}}

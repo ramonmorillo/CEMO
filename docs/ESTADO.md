@@ -64,3 +64,6 @@ Sobre el panel 2.0, resumen individual, seis hitos y vistas de clínica, medicac
 
 ## Farmacoterapia 2.2
 Sobre ficha 2.1, vista por visita de medicación, dispensaciones, interacciones, seguridad e intervenciones con prioridad contemporánea. Protocolo pp. 16–18. El recuento refleja anotaciones, sin asumir tratamientos activos ni calcular persistencia. Los controles son los habituales. Se conservan las ventanas, reglas, esquema, dependencias, cuentas y versión publicada. Prueba local con 001-05 y alta de medicación ficticia en V0 de 001-04.
+
+## Estratificación y actuaciones 2.3
+Sobre 2.2 se añaden subtotales completos y orientaciones acumulativas resumidas de MAPEX CMO-EM, sección V, tablas 5–7, pp. 18–22 (https://www.sefh.es/mapex/documentos/adaptacion-cmo-paciente-esclerosis-multiple.pdf). Se usa la prioridad de la visita, sin heredar valoraciones anteriores. Referencia anterior solo si la fecha previa más reciente es inequívoca. Las tareas son recordatorios en memoria por centro, paciente y visita. No se exportan ni acreditan actuaciones. El registro de actuaciones mantiene su formato. Cambio de tratamiento y valoración en la misma visita no acreditan el orden. Sin cambios en puntuación, esquema, dependencias, cuentas ni publicación.
