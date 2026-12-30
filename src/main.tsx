@@ -1,3 +1,4 @@
+import {edssValid,dateWarning} from './domain/checks'
 import {Science} from './components/Science'
 import {Evaluations} from './components/Evaluations'
 import type {Trial} from './domain/evaluations'
@@ -43,7 +44,7 @@ function App(){
  const [entered,enter]=useState(false)
  function exit(){if(!offline)void db.auth.signOut({scope:'local'});enter(false);window.scrollTo(0,0)}
  if(!entered)return <Portal enter={()=>{enter(true);window.scrollTo(0,0)}}/>
- return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.6 · Esclerosis múltiple</footer></>
+ return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.7 · Esclerosis múltiple</footer></>
 }
 
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
@@ -80,6 +81,7 @@ function Entry({v,section,row,save}:{v:Row,section:string,row?:Row,save:Save}){
  const x=f[k]?.trim()
  if(x)data[k]=t==='bool'?x==='Sí':t.includes('/')||t==='texto'?x:Number(x)
  }
+ if(data.EDSS!=null&&!edssValid(data.EDSS)){msg('Revisa la EDSS. Valores admitidos de 0 a 10 en pasos de 0,5, excepto 0,5.');return}
  if(!Object.keys(data).length){msg('Completa algún campo.');return}
  const body=row?{revision:row.revision+1,data}:{visit:v.id,center:v.center,section,data}
  void save('records',body,undefined,row)
@@ -91,7 +93,7 @@ function Entry({v,section,row,save}:{v:Row,section:string,row?:Row,save:Save}){
  const x=row?.data[k],value=x===true?'Sí':x===false?'No':x??''
  const required=k==='DRUG'||k==='ACTION'
  return <label key={k}>{labels[k]}{required?' *':''}
- {t==='bool'||t.includes('/')?<select name={k} defaultValue={value} required={required}><option value="">Sin dato</option>{options(t==='bool'?['Sí','No']:t.split('/'))}</select>:k==='DRUG'?<input name={k} required maxLength={120} value={drug} onChange={e=>set(e.target.value)}/>:<input type={t==='texto'?'text':'number'} name={k} defaultValue={value} maxLength={120} step={['int','año'].includes(t)?1:'any'} max={t==='año'?Number(v.happened.slice(0,4)):undefined} min={t==='decimal'?undefined:t==='año'?1:0} onInput={e=>e.currentTarget.setCustomValidity(['kg','cm'].includes(t)&&e.currentTarget.value!==''&&+e.currentTarget.value<=0?'Debe ser mayor que cero':'')}/>}</label>})}</div>
+ {t==='bool'||t.includes('/')?<select name={k} defaultValue={value} required={required}><option value="">Sin dato</option>{options(t==='bool'?['Sí','No']:t.split('/'))}</select>:k==='DRUG'?<input name={k} required maxLength={120} value={drug} onChange={e=>set(e.target.value)}/>:<input type={t==='texto'?'text':'number'} name={k} defaultValue={value} maxLength={120} step={k==='EDSS'?0.5:['int','año'].includes(t)?1:'any'} max={k==='EDSS'?10:t==='año'?Number(v.happened.slice(0,4)):undefined} min={t==='decimal'?undefined:t==='año'?1:0} onInput={e=>e.currentTarget.setCustomValidity(['kg','cm'].includes(t)&&e.currentTarget.value!==''&&+e.currentTarget.value<=0?'Debe ser mayor que cero':'')}/>}</label>})}</div>
  {derived.bmi!=null&&<p>IMC · {derived.bmi.toFixed(1)} kg/m²</p>}
  {derived.ratio!=null&&<p>Dispensaciones recogidas / previstas · {derived.ratio.toFixed(1)} % {derived.ratio>100?'· Revisar cantidades':''}</p>}
  {String(observed.DISP_EXPECTED)==='0'&&<p>Sin cálculo de porcentaje. No hay dispensaciones previstas.</p>}
@@ -115,6 +117,7 @@ function Workspace({exit}:{exit:()=>void}){
  const [data,set]=useState<Record<string,Row[]>>(),[center,C]=useState(''),[pid,P]=useState(''),[vid,V]=useState(''),[tab,T]=useState('Panel'),[section,S]=useState(''),[edit,E]=useState(''),[err,msg]=useState(''),[nonce,N]=useState(0)
  const [trial,updateTrial]=useState<Trial>({}),[external,mode]=useState(false)
  const [tasks,setTasks]=useState<Record<string,string[]>>({})
+ const [ack,acknowledge]=useState('')
  const [planned,planStage]=useState('')
  const [filter,filterBy]=useState('Todos')
  const guard=useSave()
@@ -122,7 +125,7 @@ function Workspace({exit}:{exit:()=>void}){
  const draft=useDraft(guard.saving||!!pending)
  async function refresh(){const d=await readAll();set(d);C(c=>c||d.centers[0]?.center||'');return d}
  useEffect(()=>{refresh().catch(e=>msg(e.message))},[])
- function go(t:string){planStage('');T(t);msg('');guard.reset();S('');E('')}
+ function go(t:string){acknowledge('');planStage('');T(t);msg('');guard.reset();S('');E('')}
  function patient(id:string,visit='',part='',field=''){
  P(id);V(visit);go('Ficha');S(part)
  if(visit&&field){
@@ -156,7 +159,7 @@ function Workspace({exit}:{exit:()=>void}){
  return result
  }catch(e){hold(op);throw e}
  },async r=>{try{
- hold(null);draft.clear();await refresh();N(i=>i+1);E('')
+ acknowledge('');hold(null);draft.clear();await refresh();N(i=>i+1);E('')
  if(table==='patients'){P(r.id);V('');T('Ficha')}
  if(table==='visits'){V(r.id);S('')}
  after?.(r)
@@ -174,6 +177,7 @@ function Workspace({exit}:{exit:()=>void}){
  const row=matches.find(r=>r.id===edit)
  const repeat=['Medicación','Seguridad','Actuación','Recursos'].includes(section)
  const closed=v?.closed||p?.withdrawn
+
  const actions=data.records.filter(r=>r.center===center&&r.data.ACTION)
  const today=offline?'2028-02-12':localDay()
  const cohort=patients.map(pt=>({pt,detail:journey(pt,visits,data.records,scores),...followup(pt,visits,scores,data.records,today)}))
@@ -275,6 +279,7 @@ function Workspace({exit}:{exit:()=>void}){
  <article><h2>Visitas</h2>{pv.map(x=><button key={x.id} className={vid===x.id?'':'soft'} onClick={()=>{V(x.id);go('Ficha')}}>{x.stage} · {x.happened} {x.closed?'✓':''}</button>)}
  {!p.withdrawn&&<VisitForm preferred={planned} key={p.id+':'+pv.length+':'+planned} start={p.enrolled} existing={pv.map(x=>x.stage)} submit={f=>void save('visits',{...f,patient:p.id,center,scheduled:f.scheduled==='Programada'})}/>}</article>
  {v&&<article id="visit-detail" key={v.id}><button className="soft" onClick={()=>document.getElementById('patient-title')?.scrollIntoView()}>Volver a la ficha · {code(p)}</button> <small>{v.happened} · {v.channel} · {v.scheduled?'Programada':'No programada'}</small><h2>{v.stage} · {closed?'Solo lectura':'En curso'} · {records.filter(r=>r.data.ACTION).length} actuaciones</h2>
+ {dateWarning(p.enrolled,v.stage,v.happened)&&<p className="notice">{dateWarning(p.enrolled,v.stage,v.happened)}</p>}
  <p>Sin identificadores personales. Solo información ficticia.</p>
  {(!section||section==='CMO'||section==='Actuación'||(section==='Medicación'&&records.some(r=>r.data.DMT_CHANGE===true)))&&<CmoPlan score={score} previous={previous} records={records} locked={!!closed} stage={v.stage} pending={queue}
  toggle={item=>setTasks({...tasks,[taskKey]:queue.includes(item)?queue.filter(i=>i!==item):[...queue,item]})}
@@ -287,10 +292,12 @@ function Workspace({exit}:{exit:()=>void}){
  {!closed&&(!matches.length||repeat||row)&&<Entry key={section+nonce+edit} v={v} section={section} row={row} save={save}/>}</>}
  {v.closed&&<Review key={v.id} visit={v} subject={code(p)} records={records} score={score} withdrawn={!!p.withdrawn}/>}
  {!closed&&<div className="close">{queue.length>0&&<p>Quedan {queue.length} pendientes locales. Revísalos en CMO antes del cierre. No se guardan en la visita.</p>}<h3>Revisión antes del cierre · {v.stage}</h3>
-  {current?.missing.includes(v)&&<p>Revisar la estratificación CMO antes de cerrar esta visita.</p>}
+  {current?.missing.includes(v)&&<div className="notice"><b>Falta la estratificación CMO de esta visita.</b><p>Comprueba el dato antes del cierre irreversible. No completes respuestas que desconoces.</p>
+ <button className="soft" onClick={()=>patient(p.id,v.id,'CMO')}>Revisar CMO ahora</button>
+ <button aria-pressed={ack===v.id} onClick={()=>acknowledge(ack===v.id?'':v.id)}>{ack===v.id?'Cancelar cierre sin CMO':'Reconocer ausencia de CMO'}</button></div>}
  <p>{score?'CMO confirmado · P'+score.priority:'Sin estratificación en esta visita'} · {records.length} registros guardados</p>
  <p>Secciones sin registros (según proceda) · {sections.filter(t=>!records.some(r=>r.section===t)).join(', ')||'Ninguna'}</p>
- <p>El cierre es irreversible. Los campos vacíos seguirán sin dato. La firma de revisión se registra por separado.</p><button onClick={()=>{if(confirm('¿Cerrar definitivamente '+v.stage+' de '+code(p)+' del '+v.happened+'?'))void save('visits',{closed:true},undefined,v)}}>Cerrar visita</button></div>}</article>}</>}
+ <p>El cierre es irreversible. Los campos vacíos seguirán sin dato. La firma de revisión se registra por separado.</p><button disabled={current?.missing.includes(v)&&ack!==v.id} onClick={()=>{if(confirm((current?.missing.includes(v)?'Se cerrará sin estratificación CMO. ':'')+'¿Cerrar definitivamente '+v.stage+' de '+code(p)+' del '+v.happened+'?'))void save('visits',{closed:true},undefined,v)}}>Cerrar visita</button></div>}</article>}</>}
  </fieldset></>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
