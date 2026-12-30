@@ -1,3 +1,4 @@
+import {eventRows} from '../domain/deviations'
 import {catalogue} from '../domain/workspace'
 import {pharmacyRow} from '../domain/dossier'
 import {definitions,pairRow,syntax} from '../domain/pairs'
@@ -90,6 +91,7 @@ EXECUTE.\n`)
  const links=['subject','visit','stage','record_id']
  dataset('registros',[...links,'section','revision',...clinical.map(f=>f.code)],records.map(r=>({...r.data,...trace(r),section:r.section,revision:r.revision})),['revision',...numeric])
  if(import.meta.env.MODE==='offline'){
+ dataset('incidencias',['subject','event_id','kind','detected','owner','visit','status','resolved','outcome'],patients.flatMap(p=>eventRows(p,code(p))),[])
  dataset('catalogo_em',['id','name','group'],catalogue,[])
  dataset('seguimiento',['subject','exit_type','exit_on','exit_reason','withdrawn','sealed','seal_reason'],patients.map(p=>({...p,subject:code(p)})),[])
  dataset('farmacos',[...links,'product','drug_class','dose','unit','frequency','changed','reason'],records.filter(r=>r.section==='Medicación').map(r=>({...trace(r),...pharmacyRow(r)})),['dose','changed'])
@@ -108,7 +110,7 @@ EXECUTE.\n`)
  dataset('cobertura',['stage','code','included','no_visit','visits','open_visits','observed','blank'],coverage,
  ['included','no_visit','visits','open_visits','observed','blank'])
  dataset('control',['center_code','export_utc','format_version','model_version','patients','visits','records','scores','edss_pairs','withdrawals'],[{
- center_code:'C'+center,export_utc:stamp,format_version:'CEMO-2.9',model_version:model.version,
+ center_code:'C'+center,export_utc:stamp,format_version:'CEMO-3.0',model_version:model.version,
  patients:patients.length,visits:visits.length,records:records.length,scores:scores.length,
  edss_pairs:book.pacientes.slice(1).filter(row=>row[row.length-2]===1).length,
  withdrawals:patients.filter(p=>p.withdrawn).length
@@ -126,8 +128,8 @@ EXECUTE.\n`)
  ].join('\n')+'\n')
  add('modelo.json',JSON.stringify(model,null,2))
  add('LEEME.txt',[
- 'CEMO-2.9 · Solo simulación · Centro '+center+' · '+stamp,
- ...(import.meta.env.MODE==='offline'?['SIMULACIÓN. seguimiento distingue salida, retirada y cierre. sealed y at son marcas UTC de la sesión local, no fechas clínicas. Los motivos y las clasificaciones están en validación.',
+ 'CEMO-3.0 · Solo simulación · Centro '+center+' · '+stamp,
+ ...(import.meta.env.MODE==='offline'?['SIMULACIÓN. incidencias incluye estados y fechas sin descripción libre. seguimiento distingue salida, retirada y cierre. sealed y at son marcas UTC de la sesión local, no fechas clínicas. Los motivos y las clasificaciones están en validación.',
  'farmacos vincula códigos ficticios por registro. Las unidades y frecuencias no catalogadas quedan vacías. No combinar dosis sin validar su contexto. cambios enumera ediciones y motivos sin exportar valores libres.']:[]),
  'Para reproducir el panel usa pares.csv y guia_pares.csv. Ejecuta pares.sps y luego analisis_pares.sps en la misma sesión de SPSS desde la carpeta extraída. Los CSV usan coma y punto decimal.',
  'Una fila por participante. scope_ok exige edad superior a 18, sin retirada y con basal y final cerradas y final en ventana. Las visitas intermedias no condicionan este indicador.',
