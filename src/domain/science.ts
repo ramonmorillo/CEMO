@@ -1,16 +1,15 @@
 import type {Row} from '../lib/study'
 import {evaluation,type Trial} from './evaluations'
 import {journey} from './journey'
-import {followupQuality} from './analysis'
+import {pairReview} from './analysis'
 
 export function science(data:Record<string,Row[]>,scope:string,stage:string,trial:Trial){
  const included=data.patients.filter(p=>!scope||p.center===scope)
  const cohort=included.filter(p=>!p.withdrawn).map(p=>{
  const visits=data.visits.filter(v=>v.patient===p.id&&v.center===p.center)
  const rows=journey(p,visits,data.records,data.scores).rows
- const quality=followupQuality(p,visits)
+ const {ok}=pairReview(p,visits)
  const base=rows.find(x=>x.v.stage==='V0'),end=rows.find(x=>x.v.stage==='VF')
- const ok=!!(quality.age_eligible&&quality.vf_window&&base?.v.closed&&end?.v.closed)
  const get=(id:string,section:string,key:string)=>data.records.find(r=>r.center===p.center&&r.visit===id&&r.section===section)?.data[key]
  const relapse=ok?[get(base!.v.id,'Actividad previa','RELAPSES_PRE'),get(end!.v.id,'Evolución','RELAPSES_FU')]:[]
  return {rows,ok,base,end,relapse,ev:evaluation(p,visits,trial)}

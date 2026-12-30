@@ -43,7 +43,7 @@ function App(){
  const [entered,enter]=useState(false)
  function exit(){if(!offline)void db.auth.signOut({scope:'local'});enter(false);window.scrollTo(0,0)}
  if(!entered)return <Portal enter={()=>{enter(true);window.scrollTo(0,0)}}/>
- return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.5 · Esclerosis múltiple</footer></>
+ return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.6 · Esclerosis múltiple</footer></>
 }
 
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
@@ -256,6 +256,9 @@ function Workspace({exit}:{exit:()=>void}){
  {issues.map(x=><button className="soft" key={x.field||x.section} onClick={()=>patient(pt.id,v.id,x.section,x.field)}>{x.label} · sin dato</button>)}</div>)}
  {!flags.length&&detail.rows.every(r=>r.v.closed&&!r.issues.length)&&<p>Sin avisos básicos</p>}</>}</section>})}</article>}
  {tab==='Exportar'&&<article><h2>Exportación del centro {center}</h2><p>Solo simulación. La inclusión, el seguimiento y las comparaciones pareadas se describen por separado. Se excluyen los textos libres y los cuestionarios desactivados. La hoja de control identifica el corte, el centro y las versiones. Cobertura distingue visitas sin registrar y campos vacíos, incluidas las visitas abiertas. El cambio de EDSS requiere ambas visitas cerradas y dos valores registrados.</p>
+ <h3>Comparación basal y final</h3>
+ <p>Consulta <b>balance</b> para conocer el número de pares válidos por variable. <b>pares</b> contiene los datos comparables de EDSS, brotes, dispensaciones y prioridad. <b>guia_pares</b> explica cada columna.</p>
+ <p>En SPSS ejecuta primero <b>pares.sps</b> y después <b>analisis_pares.sps</b> desde la carpeta del ZIP extraído. La simulación de IEXPAC se descarga por separado en Cuestionarios.</p>
  <details><summary>Limitaciones de los datos para el análisis</summary>
  <ul>{Object.entries(contextNotes).map(([k,note])=><li key={k}><strong>{labels[k]} · </strong>{note}</li>)}</ul>
  <p>Un registro de seguridad sin valores numéricos no permite inferir la ausencia de eventos. Los textos quedan en el cuaderno.</p></details><button onClick={()=>out(false)}>CSV + SPSS · ZIP</button> <button onClick={()=>out(true)}>Excel</button></article>}

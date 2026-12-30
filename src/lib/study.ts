@@ -1,3 +1,4 @@
+import {definitions,pairRow,syntax} from '../domain/pairs'
 import {followupQuality} from '../domain/analysis'
 import {contextNotes,sourcePage} from '../domain/trace'
 import {labels} from '../domain/labels'
@@ -49,7 +50,7 @@ GET DATA /TYPE=TXT /FILE='${name}.csv' /ENCODING='UTF8'
  /VARIABLES=
 ${cols.map(c=>' em_'+c+' '+(numeric.includes(c)?'F40.0':'A240')).join('\n')}.
 DATASET NAME em_${name}.
-${cols.filter(c=>numeric.includes(c)&&['bmi','disp_pct','delta_edss','edss_v0','edss_vf','EDSS','WEIGHT','HEIGHT','DOSE','VALUE','FATIGUE_SCORE','DISTANCE','MS_DURATION'].includes(c)).map(c=>'FORMATS em_'+c+' (F20.4).').join('\n')}
+${cols.filter(c=>numeric.includes(c)&&['disp_v0','disp_vf','delta_disp','bmi','disp_pct','delta_edss','edss_v0','edss_vf','EDSS','WEIGHT','HEIGHT','DOSE','VALUE','FATIGUE_SCORE','DISTANCE','MS_DURATION'].includes(c)).map(c=>'FORMATS em_'+c+' (F20.4).').join('\n')}
 EXECUTE.\n`)
  }
  const clinical=fields.filter(f=>f.type!=='texto')
@@ -61,6 +62,16 @@ EXECUTE.\n`)
  const sc=scores.find(r=>r.visit===v.id)
  return {...values,subject:id(v),visit:v.id,stage:v.stage,happened:v.happened,channel:v.channel,scheduled:v.scheduled,closed:v.closed,actions:rr.filter(r=>r.section==='Actuación'&&r.data.ACTION).length,drugs:rr.filter(r=>r.section==='Medicación'&&r.data.DRUG).length,bmi:indicators(values).bmi,disp_pct:indicators(values).ratio,score:sc?.total,priority:sc?.priority,version:sc?.version}
  })
+ const cols=definitions.map(([name])=>name)
+ const pairs=patients.map(p=>pairRow(p,visits,flat,code(p)))
+ dataset('pares',cols,pairs,cols.filter(c=>!['subject','review','transition'].includes(c)))
+ dataset('guia_pares',['variable','definition'],definitions.map(([variable,definition])=>({variable,definition})),[])
+ dataset('balance',['measure','included','scope_ok','valid_pairs','missing_in_scope'],['edss','brotes','disp','cmo'].map(measure=>{
+ const scope_ok=pairs.filter(r=>r.scope_ok).length
+ const valid_pairs=pairs.filter(r=>r['ok_'+measure]).length
+ return {measure,included:pairs.length,scope_ok,valid_pairs,missing_in_scope:scope_ok-valid_pairs}
+ }),['included','scope_ok','valid_pairs','missing_in_scope'])
+ add('analisis_pares.sps',syntax)
  const single=clinical.filter(f=>!['Medicación','Seguridad','Actuación','Recursos'].includes(f.section))
  dataset('visitas',['subject','visit','stage','happened','channel','scheduled','closed','actions','drugs','bmi','disp_pct','score','priority','version',...single.map(f=>f.code)],flat,['scheduled','closed','actions','drugs','bmi','disp_pct','score','priority',...numeric])
  dataset('pacientes',['subject','age','enrolled','signed_on','future_use','withdrawn','included','complete','age_eligible','vf_window','missing_stages','open_stages','planned_closed','review_withdrawal','edss_v0','edss_vf','pair_status','paired_edss','delta_edss'],patients.map(p=>{
@@ -89,7 +100,7 @@ EXECUTE.\n`)
  dataset('cobertura',['stage','code','included','no_visit','visits','open_visits','observed','blank'],coverage,
  ['included','no_visit','visits','open_visits','observed','blank'])
  dataset('control',['center_code','export_utc','format_version','model_version','patients','visits','records','scores','edss_pairs','withdrawals'],[{
- center_code:'C'+center,export_utc:stamp,format_version:'CEMO-2.2',model_version:model.version,
+ center_code:'C'+center,export_utc:stamp,format_version:'CEMO-2.6',model_version:model.version,
  patients:patients.length,visits:visits.length,records:records.length,scores:scores.length,
  edss_pairs:book.pacientes.slice(1).filter(row=>row[row.length-2]===1).length,
  withdrawals:patients.filter(p=>p.withdrawn).length
@@ -107,7 +118,11 @@ EXECUTE.\n`)
  ].join('\n')+'\n')
  add('modelo.json',JSON.stringify(model,null,2))
  add('LEEME.txt',[
- 'CEMO-2.2 · Solo simulación · Centro '+center+' · '+stamp,
+ 'CEMO-2.6 · Solo simulación · Centro '+center+' · '+stamp,
+ 'Para reproducir el panel usa pares.csv y guia_pares.csv. Ejecuta pares.sps y luego analisis_pares.sps en la misma sesión de SPSS desde la carpeta extraída. Los CSV usan coma y punto decimal.',
+ 'Una fila por participante. scope_ok exige edad superior a 18, sin retirada y con basal y final cerradas y final en ventana. Las visitas intermedias no condicionan este indicador.',
+ 'Las medidas de pares quedan vacías si no cumplen su propio indicador ok_. Balance muestra cobertura. Las dispensaciones superiores al 100 % requieren revisión. Los brotes se refieren a periodos distintos.',
+ 'control.edss_pairs y pacientes.paired_edss solo describen disponibilidad técnica. No usarlos para seleccionar la muestra del panel. Los descriptivos de resumen_pacientes.sps son técnicos.',
  'SPSS: establece la carpeta extraída como directorio de trabajo. Ejecuta las sintaxis de importación con sus CSV homónimos. Para descriptivos ejecuta pacientes.sps y luego resumen_pacientes.sps en la misma sesión. Variables con prefijo em_.',
  'subject enlaza pacientes y visitas. visit enlaza registros y prioridad. record_id identifica la fila. revision es la versión actual, no el historial.',
  'Vacío = ausente. Booleanos 1 sí, 0 no. Fechas ISO. exported=0 indica exclusión de texto libre. Los instrumentos desactivados no se exportan.',
