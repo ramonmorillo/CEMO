@@ -1,5 +1,11 @@
+import {edssValid,dateWarning} from './domain/checks'
+import {Science} from './components/Science'
+import {Evaluations} from './components/Evaluations'
+import type {Trial} from './domain/evaluations'
+import {CmoPlan,Dimensions} from './components/CmoPlan'
 import {Agenda} from './components/Agenda'
 import {agenda} from './domain/agenda'
+import {Profile} from './components/Profile'
 import {Journey} from './components/Journey'
 import {journey} from './domain/journey'
 import {inclusionAge,followupQuality} from './domain/analysis'
@@ -17,6 +23,8 @@ import {model,adultForm,clinicalForm,stratify} from './domain/forms'
 import {Questionnaires,AccessNotice,Review} from './components/Review'
 import {labels} from './domain/labels'
 import './style.css'
+import './portal.css'
+import {Panel,Portal,Study,Brand} from './Portal'
 
 
 const offline=import.meta.env.MODE==='offline'
@@ -33,8 +41,12 @@ function Login(){
 function App(){
  const [uid,set]=useState<string|null>()
  useEffect(()=>{const {data}=db.auth.onAuthStateChange((_,s)=>set(s?.user.id??null));return ()=>data.subscription.unsubscribe()},[])
- return <><header><strong>◈ CEMO</strong><span>{offline?'VALIDACIÓN 1.1':'VALIDACIÓN'} · SOLO DATOS FICTICIOS</span>{uid&&<button onClick={()=>offline?(confirm('¿Reiniciar la demo y descartar los cambios locales?')&&location.reload()):db.auth.signOut({scope:'local'})}>{offline?'Reiniciar demo':'Salir'}</button>}</header><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid}/>:<Login/>}</main><footer>{offline?'CEMO · Validación 1.1 · 29/12/2026 · Comunica incidencias al coordinador sin incluir datos de pacientes.':'CEMO · FISEVI · Validación · Comunica incidencias sin datos de pacientes.'}</footer></>
+ const [entered,enter]=useState(false)
+ function exit(){if(!offline)void db.auth.signOut({scope:'local'});enter(false);window.scrollTo(0,0)}
+ if(!entered)return <Portal enter={()=>{enter(true);window.scrollTo(0,0)}}/>
+ return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.7 · Esclerosis múltiple</footer></>
 }
+
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
 function Candidate({save,center}:{save:Save,center:string}){
  const [msg,set]=useState('')
@@ -69,20 +81,23 @@ function Entry({v,section,row,save}:{v:Row,section:string,row?:Row,save:Save}){
  const x=f[k]?.trim()
  if(x)data[k]=t==='bool'?x==='Sí':t.includes('/')||t==='texto'?x:Number(x)
  }
+ if(data.EDSS!=null&&!edssValid(data.EDSS)){msg('Revisa la EDSS. Valores admitidos de 0 a 10 en pasos de 0,5, excepto 0,5.');return}
  if(!Object.keys(data).length){msg('Completa algún campo.');return}
  const body=row?{revision:row.revision+1,data}:{visit:v.id,center:v.center,section,data}
  void save('records',body,undefined,row)
  }}>
+ {section==='Seguridad'&&<p>Registra únicamente resultados del seguimiento habitual. El estudio no requiere pruebas adicionales.</p>}
+ {section==='Medicación'&&<p>DMT indica el tratamiento modificador en esta visita. Para un tratamiento previo, registra el motivo de discontinuación si está disponible.</p>}
  {section==='Medicación'&&(offline?<p>Demo sin conexión. Escribe un medicamento ficticio. La consulta en CIMA está desactivada.</p>:<Cima choose={set}/>)}
  <div className="grid">{fields.map(({code:k,type:t})=>{
  const x=row?.data[k],value=x===true?'Sí':x===false?'No':x??''
  const required=k==='DRUG'||k==='ACTION'
  return <label key={k}>{labels[k]}{required?' *':''}
- {t==='bool'||t.includes('/')?<select name={k} defaultValue={value} required={required}><option value="">Sin dato</option>{options(t==='bool'?['Sí','No']:t.split('/'))}</select>:k==='DRUG'?<input name={k} required maxLength={120} value={drug} onChange={e=>set(e.target.value)}/>:<input type={t==='texto'?'text':'number'} name={k} defaultValue={value} maxLength={120} step={['int','año'].includes(t)?1:'any'} max={t==='año'?Number(v.happened.slice(0,4)):undefined} min={t==='decimal'?undefined:t==='año'?1:0} onInput={e=>e.currentTarget.setCustomValidity(['kg','cm'].includes(t)&&e.currentTarget.value!==''&&+e.currentTarget.value<=0?'Debe ser mayor que cero':'')}/>}</label>})}</div>
+ {t==='bool'||t.includes('/')?<select name={k} defaultValue={value} required={required}><option value="">Sin dato</option>{options(t==='bool'?['Sí','No']:t.split('/'))}</select>:k==='DRUG'?<input name={k} required maxLength={120} value={drug} onChange={e=>set(e.target.value)}/>:<input type={t==='texto'?'text':'number'} name={k} defaultValue={value} maxLength={120} step={k==='EDSS'?0.5:['int','año'].includes(t)?1:'any'} max={k==='EDSS'?10:t==='año'?Number(v.happened.slice(0,4)):undefined} min={t==='decimal'?undefined:t==='año'?1:0} onInput={e=>e.currentTarget.setCustomValidity(['kg','cm'].includes(t)&&e.currentTarget.value!==''&&+e.currentTarget.value<=0?'Debe ser mayor que cero':'')}/>}</label>})}</div>
  {derived.bmi!=null&&<p>IMC · {derived.bmi.toFixed(1)} kg/m²</p>}
  {derived.ratio!=null&&<p>Dispensaciones recogidas / previstas · {derived.ratio.toFixed(1)} % {derived.ratio>100?'· Revisar cantidades':''}</p>}
  {String(observed.DISP_EXPECTED)==='0'&&<p>Sin cálculo de porcentaje. No hay dispensaciones previstas.</p>}
- {observed.DMT_CHANGE==='Sí'&&!observed.REASON&&<p>Revisa si consta el motivo del cambio de tratamiento.</p>}
+ {(observed.DMT_CHANGE==='Sí'||observed.DMT_CHANGE===true||observed.CLASS==='previo')&&!observed.REASON&&<p>Revisa si consta el motivo del cambio o de la discontinuación.</p>}
  <p>{err}</p><button>Guardar {section}</button></form>
 }
 function Scale({p,v,save}:{p:Row,v:Row,save:Save}){
@@ -90,13 +105,19 @@ function Scale({p,v,save}:{p:Row,v:Row,save:Save}){
  const r=stratify(p.age,a)
  return <form onSubmit={e=>{e.preventDefault();void save('scores',{center:p.center,visit:v.id,answers:a})}}>
  <p>Edad de inclusión, {p.age} años. Comprueba todas las respuestas antes de guardar. La estratificación confirmada queda fijada a esta visita.</p>
+ <Dimensions answers={a}/>
  {model.blocks.map(b=><div key={b.code}><h3>{b.label}</h3><div className="grid">{adultForm.filter(x=>x.block===b.code).map(x=><label key={x.code}>{x.code} · {x.code==='A02'?'Edad en la inclusión':x.label}<select required name={x.code} value={a[x.code]??''} disabled={x.code==='A02'} onChange={e=>{const next={...a};if(e.target.value)next[x.code]=e.target.value;else delete next[x.code];set(next)}}><option value="">Sin contestar</option>{x.options.map(o=><option key={o.value} value={o.value}>{x.code==='A02'&&o.value==='0'?p.age===18?'18 (registro previo)':'19–65':o.label} · {o.forcePriority?'P1':o.points}</option>)}</select></label>)}</div></div>)}
  <progress aria-label="Respuestas CMO" max={adultForm.length} value={adultForm.length-r.missing.length}/> {adultForm.length-r.missing.length} de {adultForm.length} respuestas
  {r.appliedExceptions.length>0&&<p>Prioridad automática · {r.appliedExceptions.join(', ')}</p>}
  <h3>{r.priority?'P'+r.priority+' · '+r.totalScore+' puntos':'Faltan '+r.missing.length+' respuestas'}</h3><button disabled={!r.priority}>Confirmar estratificación</button></form>
 }
-function Workspace(){
+
+function Workspace({exit}:{exit:()=>void}){
+ const [aggregate,aggregateSet]=useState(true)
  const [data,set]=useState<Record<string,Row[]>>(),[center,C]=useState(''),[pid,P]=useState(''),[vid,V]=useState(''),[tab,T]=useState('Panel'),[section,S]=useState(''),[edit,E]=useState(''),[err,msg]=useState(''),[nonce,N]=useState(0)
+ const [trial,updateTrial]=useState<Trial>({}),[external,mode]=useState(false)
+ const [tasks,setTasks]=useState<Record<string,string[]>>({})
+ const [ack,acknowledge]=useState('')
  const [planned,planStage]=useState('')
  const [filter,filterBy]=useState('Todos')
  const guard=useSave()
@@ -104,7 +125,7 @@ function Workspace(){
  const draft=useDraft(guard.saving||!!pending)
  async function refresh(){const d=await readAll();set(d);C(c=>c||d.centers[0]?.center||'');return d}
  useEffect(()=>{refresh().catch(e=>msg(e.message))},[])
- function go(t:string){planStage('');T(t);msg('');guard.reset();S('');E('')}
+ function go(t:string){acknowledge('');planStage('');T(t);msg('');guard.reset();S('');E('')}
  function patient(id:string,visit='',part='',field=''){
  P(id);V(visit);go('Ficha');S(part)
  if(visit&&field){
@@ -138,14 +159,14 @@ function Workspace(){
  return result
  }catch(e){hold(op);throw e}
  },async r=>{try{
- hold(null);draft.clear();await refresh();N(i=>i+1);E('')
+ acknowledge('');hold(null);draft.clear();await refresh();N(i=>i+1);E('')
  if(table==='patients'){P(r.id);V('');T('Ficha')}
  if(table==='visits'){V(r.id);S('')}
  after?.(r)
  }catch{msg('Guardado confirmado. No se pudo actualizar la vista. Recarga antes de continuar.');set(undefined)}})
  }
- if(!data)return <p>{err||'Cargando centros…'}</p>
- if(!data.centers.length)return <AccessNotice/>
+ if(!data)return <><button onClick={exit}>Portada</button><p>{err||'Cargando centros…'}</p></>
+ if(!data.centers.length)return <><button onClick={exit}>Salir</button><AccessNotice/></>
  const patients=data.patients.filter(r=>r.center===center).sort((a,b)=>a.seq-b.seq)
  const visits=data.visits.filter(r=>r.center===center).sort((a,b)=>a.happened.localeCompare(b.happened))
  const scores=data.scores.filter(r=>r.center===center)
@@ -156,10 +177,16 @@ function Workspace(){
  const row=matches.find(r=>r.id===edit)
  const repeat=['Medicación','Seguridad','Actuación','Recursos'].includes(section)
  const closed=v?.closed||p?.withdrawn
+
  const actions=data.records.filter(r=>r.center===center&&r.data.ACTION)
  const today=offline?'2028-02-12':localDay()
  const cohort=patients.map(pt=>({pt,detail:journey(pt,visits,data.records,scores),...followup(pt,visits,scores,data.records,today)}))
  const current=cohort.find(x=>x.pt.id===pid)
+ const prior=current?.history.filter(x=>v&&x.v.happened<v.happened)||[]
+ const last=prior[0]
+ const previous=last&&prior.every(x=>x.v.happened!==last.v.happened||x.s.priority===last.s.priority)?{priority:last.s.priority,date:last.v.happened}:undefined
+ const taskKey=[center,pid,vid].join('/')
+ const queue=tasks[taskKey]||[]
  const groups:Record<string,typeof cohort>={
  Todos:cohort,
  'Visitas abiertas':cohort.filter(x=>!x.pt.withdrawn&&x.open),
@@ -167,6 +194,8 @@ function Workspace(){
  ...Object.fromEntries(['P1','P2','P3','Sin prioridad'].map(k=>[k,cohort.filter(x=>!x.pt.withdrawn&&x.priority===k)])),
  Retiradas:cohort.filter(x=>x.pt.withdrawn)}
  async function out(excel:boolean){try{await download(await refresh(),center,excel)}catch{msg('Exportación interrumpida. Verifica la conexión y los permisos.')}}
+ const evaluations=offline&&tab==='Cuestionarios'?<Evaluations key={center} patients={patients} visits={visits} trial={trial} update={updateTrial} external={external} switchMode={()=>{mode(!external);window.scrollTo(0,0)}}/>:null
+ if(external&&evaluations)return evaluations
  return <>{pending&&<aside data-discard="" role="alert">
  <strong>Guardado sin confirmar</strong>
  <p>Conservamos los datos en esta pestaña. Al recuperar la conexión, comprueba el registro. Si falta, se reintentará con el mismo identificador.</p>
@@ -174,7 +203,8 @@ function Workspace(){
  <button disabled={guard.saving} className="soft" onClick={()=>{if(confirm('Se perderá la copia local. Comprueba los datos del servidor antes de repetir la operación.'))location.reload()}}>Recargar desde el servidor</button>
  </aside>}<fieldset key={draft.version} onChangeCapture={draft.change} disabled={guard.saving||!!pending}>
  {draft.dirty&&!pending&&<aside data-discard="" role="status">{guard.saving?'Guardando…':'Cambios pendientes. Guarda el formulario o descarta los cambios antes de continuar.'}
- <button type="button" className="soft" onClick={()=>{draft.discard()}}>Descartar cambios</button></aside>}<nav>{['Panel','Agenda','Nuevo candidato','Calidad','Exportar'].map(x=><button className={x===tab?'':'soft'} key={x} onClick={()=>go(x)}>{x}</button>)}<select aria-label="Centro" value={center} onChange={e=>{filterBy('Todos');C(e.target.value);P('');V('');go(tab==='Agenda'?'Agenda':'Panel')}}>{data.centers.map(c=><option value={c.center} key={c.center}>{c.center} · {c.label}</option>)}</select></nav>
+ <button type="button" className="soft" onClick={()=>{draft.discard()}}>Descartar cambios</button></aside>}<div className="top"><Brand/><nav>{Object.entries({Panel:'Inicio',Pacientes:'Pacientes',Agenda:'Visitas y agenda',Cuestionarios:'Cuestionarios',Estratificación:'Estratificación',Intervenciones:'Intervenciones',Calidad:'Calidad',Exportar:'Exportación',Administración:'Administración',Proyecto:'Proyecto'}).map(([x,label])=><button aria-current={x===tab?'page':undefined} key={x} onClick={()=>go(x)}>{label}</button>)}</nav><b>{offline?'● Simulación':'● Validación'}</b><button className="soft" onClick={exit}>{offline?'Portada':'Cerrar sesión'}</button></div>
+ <div className="tools">{tab==='Panel'&&<button className="soft" onClick={()=>aggregateSet(!aggregate)}>{aggregate?'Ver solo el centro activo':'Ver todos los centros'}</button>} Centro activo · <select aria-label="Centro" value={center} onChange={e=>{filterBy('Todos');C(e.target.value);P('');V('');aggregateSet(false);go(['Ficha','Nuevo candidato'].includes(tab)?'Pacientes':tab)}}>{data.centers.map(c=><option value={c.center} key={c.center}>{c.center} · {c.label}</option>)}</select></div>
  {(!draft.dirty||guard.state.kind!=='saved')&&<SaveStatus state={guard.state}/>}{err&&<p role="alert">{err}</p>}
  {tab==='Agenda'&&<Agenda key={center} today={today} items={agenda(cohort,center,today)} open={item=>{
  patient(item.patient,item.visit,item.section,item.field)
@@ -189,9 +219,26 @@ function Workspace(){
  })
  }
  }}/>}
- {tab==='Panel'&&<><div className="headline"><div><small>ESCLEROSIS MÚLTIPLE · CENTRO {center}</small><h1>Seguimiento del estudio</h1>
+ {tab==='Panel'&&<>
+ <button className="soft" onClick={()=>document.getElementById('science')?.scrollIntoView()}>Ver panel científico ↓</button>
+ <Panel data={data} scope={aggregate?'':center} today={today} show={go}/>
+ <Science data={data} scope={aggregate?'':center} trial={trial} choose={c=>{aggregateSet(!c);if(c){C(c);filterBy('Todos');P('');V('')}}} show={go}/>
+ </>}
+ {tab==='Proyecto'&&<Study/>}
+ {tab==='Administración'&&<article><h1>Centros disponibles</h1>{data.centers.map(c=><p key={c.center}>{c.center} · {c.label}</p>)}Gestión de cuentas pendiente de activación.</article>}
+ {evaluations}
+ {['Cuestionarios','Intervenciones','Estratificación'].includes(tab)&&<article><h1>{tab==='Cuestionarios'?'Instrumentos por visita':tab}</h1>
+ <p>{tab==='Cuestionarios'?'Consulta de instrumentos por visita. La recogida está pendiente de habilitación.':'Seleccione una visita para consultar o completar su registro.'}</p>
+ {!visits.length&&'No hay visitas en este centro.'}
+ {visits.filter(w=>tab!=='Cuestionarios'||['V0','S24','VF'].includes(w.stage)).map(w=>{
+ const part=tab==='Intervenciones'?'Actuación':tab==='Estratificación'?'CMO':tab
+ const sc=scores.find(s=>s.visit===w.id)
+ const pt=patients.find(x=>x.id===w.patient)
+ return pt&&<div className="line" key={w.id}><button onClick={()=>patient(pt.id,w.id,part)}>{code(pt)} · {w.stage}</button>{w.happened} · {w.closed?'Cerrada':pt.withdrawn?'Retirada':'Abierta'} · {part==='CMO'?sc?'P'+sc.priority:'Sin registro':part==='Actuación'?actions.filter(r=>r.visit===w.id).length+' actuaciones':'Consultar instrumentos'}</div>
+ })}</article>}
+ {tab==='Pacientes'&&<><div className="headline"><div><small>ESCLEROSIS MÚLTIPLE · CENTRO {center}</small><h1>Seguimiento del estudio</h1>
  <p>{offline?'Simulación del 12/02/2028. No introduzcas datos reales. Los cambios se pierden al recargar.':'Objetivo multicéntrico · 136 participantes'}</p></div>
- <button onClick={()=>go('Nuevo candidato')}>＋ Incluir candidato</button></div>
+ <button onClick={()=>go('Nuevo candidato')}>Nuevo candidato</button></div>
  <div className="metrics">{[['Participantes',patients.length],['Visitas abiertas',groups['Visitas abiertas'].reduce((n,x)=>n+x.open,0)],['Actuaciones',actions.length],['Finalizadas',visits.filter(v=>v.stage==='VF'&&v.closed).length]].map(([l,x])=><article key={l}><small>{l}</small><h1>{x}</h1></article>)}</div>
  <article className="participants"><h2>Participantes</h2>{!patients.length&&<p>Aún no hay casos. Selecciona «Nuevo candidato» para empezar.</p>}
  <p>Filtra por estado o por la última prioridad CMO registrada.</p>
@@ -213,10 +260,15 @@ function Workspace(){
  {issues.map(x=><button className="soft" key={x.field||x.section} onClick={()=>patient(pt.id,v.id,x.section,x.field)}>{x.label} · sin dato</button>)}</div>)}
  {!flags.length&&detail.rows.every(r=>r.v.closed&&!r.issues.length)&&<p>Sin avisos básicos</p>}</>}</section>})}</article>}
  {tab==='Exportar'&&<article><h2>Exportación del centro {center}</h2><p>Solo simulación. La inclusión, el seguimiento y las comparaciones pareadas se describen por separado. Se excluyen los textos libres y los cuestionarios desactivados. La hoja de control identifica el corte, el centro y las versiones. Cobertura distingue visitas sin registrar y campos vacíos, incluidas las visitas abiertas. El cambio de EDSS requiere ambas visitas cerradas y dos valores registrados.</p>
+ <h3>Comparación basal y final</h3>
+ <p>Consulta <b>balance</b> para conocer el número de pares válidos por variable. <b>pares</b> contiene los datos comparables de EDSS, brotes, dispensaciones y prioridad. <b>guia_pares</b> explica cada columna.</p>
+ <p>En SPSS ejecuta primero <b>pares.sps</b> y después <b>analisis_pares.sps</b> desde la carpeta del ZIP extraído. La simulación de IEXPAC se descarga por separado en Cuestionarios.</p>
  <details><summary>Limitaciones de los datos para el análisis</summary>
  <ul>{Object.entries(contextNotes).map(([k,note])=><li key={k}><strong>{labels[k]} · </strong>{note}</li>)}</ul>
  <p>Un registro de seguridad sin valores numéricos no permite inferir la ausencia de eventos. Los textos quedan en el cuaderno.</p></details><button onClick={()=>out(false)}>CSV + SPSS · ZIP</button> <button onClick={()=>out(true)}>Excel</button></article>}
- {tab==='Ficha'&&p&&<><h1 id="patient-title">{code(p)} · {p.age} años</h1><article><p>Inclusión {p.enrolled} · Consentimiento {p.ci_version} firmado el {p.signed_on} · {p.future_use?'Conservar seudonimizado':'Eliminar al finalizar'}</p>
+ {tab==='Ficha'&&p&&<><div id="patient-title" className="headline"><div><small>CEMO · FICHA INDIVIDUAL</small><h1>{code(p)} · {p.age} años</h1></div><button className="soft" onClick={()=>go('Pacientes')}>Volver a pacientes</button></div>
+ {current&&<Profile key={p.id} {...current} records={data.records} open={(id,part,field)=>patient(p.id,id,part,field)}/>}
+ <article><p>Inclusión {p.enrolled} · Consentimiento {p.ci_version} firmado el {p.signed_on} · {p.future_use?'Conservar seudonimizado':'Eliminar al finalizar'}</p>
  <details id="calendar"><summary>Calendario y seguimiento</summary>
  {current?.plan.map(t=><p key={t.stage}><b>{t.stage}</b> · {t.max&&t.max!==t.min?t.min+' — '+t.max:t.target} · {t.status} {t.visit?.happened}</p>)}
  <p>S12, S24 y S36 son referencias orientativas.</p></details>
@@ -226,19 +278,26 @@ function Workspace(){
  {current&&<Journey data={current.detail} withdrawn={!!p.withdrawn} open={id=>patient(p.id,id)}/>}
  <article><h2>Visitas</h2>{pv.map(x=><button key={x.id} className={vid===x.id?'':'soft'} onClick={()=>{V(x.id);go('Ficha')}}>{x.stage} · {x.happened} {x.closed?'✓':''}</button>)}
  {!p.withdrawn&&<VisitForm preferred={planned} key={p.id+':'+pv.length+':'+planned} start={p.enrolled} existing={pv.map(x=>x.stage)} submit={f=>void save('visits',{...f,patient:p.id,center,scheduled:f.scheduled==='Programada'})}/>}</article>
- {v&&<article id="visit-detail" key={v.id}><small>{v.happened} · {v.channel} · {v.scheduled?'Programada':'No programada'}</small><h2>{v.stage} · {closed?'Solo lectura':'En curso'} · {records.filter(r=>r.data.ACTION).length} actuaciones</h2>
+ {v&&<article id="visit-detail" key={v.id}><button className="soft" onClick={()=>document.getElementById('patient-title')?.scrollIntoView()}>Volver a la ficha · {code(p)}</button> <small>{v.happened} · {v.channel} · {v.scheduled?'Programada':'No programada'}</small><h2>{v.stage} · {closed?'Solo lectura':'En curso'} · {records.filter(r=>r.data.ACTION).length} actuaciones</h2>
+ {dateWarning(p.enrolled,v.stage,v.happened)&&<p className="notice">{dateWarning(p.enrolled,v.stage,v.happened)}</p>}
  <p>Sin identificadores personales. Solo información ficticia.</p>
+ {(!section||section==='CMO'||section==='Actuación'||(section==='Medicación'&&records.some(r=>r.data.DMT_CHANGE===true)))&&<CmoPlan score={score} previous={previous} records={records} locked={!!closed} stage={v.stage} pending={queue}
+ toggle={item=>setTasks({...tasks,[taskKey]:queue.includes(item)?queue.filter(i=>i!==item):[...queue,item]})}
+ select={part=>{S(part);E('');guard.reset();requestAnimationFrame(()=>document.getElementById('form-sections')?.scrollIntoView())}}/>}
+ <div id="form-sections"/>
  {['CMO',...sections,'Cuestionarios'].map(t=><button key={t} className={section===t?'':'soft'} onClick={()=>{S(t);E('');guard.reset()}}>{t}{(t==='CMO'?score:records.some(r=>r.section===t))?' ✓':''}</button>)}
- {section==='CMO'&&(score?<><h2>P{score.priority} · {score.total} puntos {score.automatic?'· Automática':''}</h2><details><summary>{score.version}</summary>{model.variables.map(x=><p key={x.code}>{x.label} · {x.options.find(o=>o.value===score.answers[x.code])?.label}</p>)}</details></>:closed?'Sin evaluación':<Scale p={p} v={v} save={save}/>)}
+ {section==='CMO'&&(score?<><details open><summary>{score.version}</summary>{model.variables.map(x=><p key={x.code}>{x.label} · {x.options.find(o=>o.value===score.answers[x.code])?.label}</p>)}</details></>:closed?'Sin evaluación':<Scale p={p} v={v} save={save}/>)}
  {section==='Cuestionarios'&&<Questionnaires stage={v.stage}/>}
  {sections.includes(section)&&<><h3>{section}</h3>{matches.map(r=><div className="summary" key={r.id}>{Object.entries(r.data).map(([k,x])=><span key={k}>{labels[k]} · <b>{x===true?'Sí':x===false?'No':String(x)}</b> </span>)}{!closed&&<button onClick={()=>E(edit===r.id?'':r.id)}>{edit===r.id?'Cancelar edición':'Editar'}</button>}</div>)}
  {!closed&&(!matches.length||repeat||row)&&<Entry key={section+nonce+edit} v={v} section={section} row={row} save={save}/>}</>}
  {v.closed&&<Review key={v.id} visit={v} subject={code(p)} records={records} score={score} withdrawn={!!p.withdrawn}/>}
- {!closed&&<div className="close"><h3>Revisión antes del cierre · {v.stage}</h3>
-  {current?.missing.includes(v)&&<p>Revisar la estratificación CMO antes de cerrar esta visita.</p>}
+ {!closed&&<div className="close">{queue.length>0&&<p>Quedan {queue.length} pendientes locales. Revísalos en CMO antes del cierre. No se guardan en la visita.</p>}<h3>Revisión antes del cierre · {v.stage}</h3>
+  {current?.missing.includes(v)&&<div className="notice"><b>Falta la estratificación CMO de esta visita.</b><p>Comprueba el dato antes del cierre irreversible. No completes respuestas que desconoces.</p>
+ <button className="soft" onClick={()=>patient(p.id,v.id,'CMO')}>Revisar CMO ahora</button>
+ <button aria-pressed={ack===v.id} onClick={()=>acknowledge(ack===v.id?'':v.id)}>{ack===v.id?'Cancelar cierre sin CMO':'Reconocer ausencia de CMO'}</button></div>}
  <p>{score?'CMO confirmado · P'+score.priority:'Sin estratificación en esta visita'} · {records.length} registros guardados</p>
  <p>Secciones sin registros (según proceda) · {sections.filter(t=>!records.some(r=>r.section===t)).join(', ')||'Ninguna'}</p>
- <p>El cierre es irreversible. Los campos vacíos seguirán sin dato. La firma de revisión se registra por separado.</p><button onClick={()=>{if(confirm('¿Cerrar definitivamente '+v.stage+' de '+code(p)+' del '+v.happened+'?'))void save('visits',{closed:true},undefined,v)}}>Cerrar visita</button></div>}</article>}</>}
+ <p>El cierre es irreversible. Los campos vacíos seguirán sin dato. La firma de revisión se registra por separado.</p><button disabled={current?.missing.includes(v)&&ack!==v.id} onClick={()=>{if(confirm((current?.missing.includes(v)?'Se cerrará sin estratificación CMO. ':'')+'¿Cerrar definitivamente '+v.stage+' de '+code(p)+' del '+v.happened+'?'))void save('visits',{closed:true},undefined,v)}}>Cerrar visita</button></div>}</article>}</>}
  </fieldset></>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

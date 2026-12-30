@@ -55,3 +55,27 @@ Revisar el panel 001, las seis visitas de 001-05 y el cambio de centro. Comproba
 ## Agenda 1.1 · revisión local
 La agenda agrupa visitas por centro. Se distinguen ventanas vigentes, visitas abiertas, referencias orientativas alcanzadas, próximas, fuera de ventana y revisiones de solo lectura. El contador mide visitas por categoría. Las retiradas no generan trabajo. Se permite preparar la visita en plazo sin crearla automáticamente. Si falta V0 se prioriza el alta basal. La agenda no reserva citas, envía avisos ni cambia prioridades clínicas.
 Prueba sugerida en la simulación del 12/02/2028. Buscar 001-04 en Agenda, preparar VF, comprobar que no se ha rellenado la fecha real y continuar V0 desde Abiertas. Al cambiar de centro se restablece el filtro. La versión pública 1.0 conserva su paquete ya desplegado. Esta iteración está separada para revisión.
+
+## Portal y panel 2.0
+Sobre Agenda 1.1 se añaden portada, navegación profesional, panel agregado o por centro y acceso por visita desde tres módulos. El panel incluye visitas abiertas y distingue los pares con V0 y prioridad posterior. El objetivo de 136 solo figura en el agregado. El ámbito de exportación sigue siendo un centro. Simulación local sin persistencia tras recargar. Cuestionarios pendientes de habilitación y administración de consulta. Sin cambios en cuentas, base de datos, dependencias ni paquete público.
+
+## Ficha 2.1
+Sobre el panel 2.0, resumen individual, seis hitos y vistas de clínica, medicación y revisión. Se conservan las variables y las reglas de cálculo previas (protocolo, pp. 16–17). Cada anotación de medicación se vincula a su visita sin inferir continuidad. Pruebas locales con 001-05 para la comparación cerrada y 001-04 para registrar cero brotes previos. Sin cambios en dependencias, esquema, cuentas ni versión pública.
+
+## Farmacoterapia 2.2
+Sobre ficha 2.1, vista por visita de medicación, dispensaciones, interacciones, seguridad e intervenciones con prioridad contemporánea. Protocolo pp. 16–18. El recuento refleja anotaciones, sin asumir tratamientos activos ni calcular persistencia. Los controles son los habituales. Se conservan las ventanas, reglas, esquema, dependencias, cuentas y versión publicada. Prueba local con 001-05 y alta de medicación ficticia en V0 de 001-04.
+
+## Estratificación y actuaciones 2.3
+Sobre 2.2 se añaden subtotales completos y orientaciones acumulativas resumidas de MAPEX CMO-EM, sección V, tablas 5–7, pp. 18–22 (https://www.sefh.es/mapex/documentos/adaptacion-cmo-paciente-esclerosis-multiple.pdf). Se usa la prioridad de la visita, sin heredar valoraciones anteriores. Referencia anterior solo si la fecha previa más reciente es inequívoca. Las tareas son recordatorios en memoria por centro, paciente y visita. No se exportan ni acreditan actuaciones. El registro de actuaciones mantiene su formato. Cambio de tratamiento y valoración en la misma visita no acreditan el orden. Sin cambios en puntuación, esquema, dependencias, cuentas ni publicación.
+
+## Evaluación externa 2.4
+Sobre 2.3, simulación exclusiva del HTML local, tareas V0 y VF por centro, sin ítems ni entradas reales. Referencia al calendario del protocolo pp. 15–17 y decisiones de ANALISIS.md. La separación visual no autentica al evaluador. El CSV SIM separado excluye retiradas y deja diferencias vacías si no hay dos cierres, dos evaluaciones completas, edad válida y VF en ventana. Es un control de simulación, no una exclusión estadística definitiva. S24 sigue pendiente. No cambia la recogida conectada, los permisos, las dependencias, el esquema ni la publicación.
+
+## Panel científico 2.5
+Sobre 2.4 se añade un panel descriptivo con selección de hospital. Se conservan las retiradas en reclutamiento. Las comparaciones utilizan pares por variable con edad válida, V0 y VF cerradas y VF en ventana. Los brotes se muestran por periodo sin anualizar. La distribución farmacoterapéutica y las actuaciones cuentan anotaciones cerradas. El filtro por visita afecta a actividad y control de datos, no a los pares. IEXPAC sigue simulado. Sin cambios en dependencias, esquema, cuentas ni versión pública.
+
+## Exportación científica 2.6
+Sobre el panel 2.5 se añade pares por sujeto, balance por medida, guia_pares y analisis_pares.sps. Los criterios comunes se comparten con el panel. Se conservan las columnas históricas de disponibilidad técnica en pacientes y control. Los indicadores de ausencia no distinguen por sí solos entre seguimiento pendiente y pérdida definitiva. La simulación de IEXPAC sigue separada. No hay cambios en dependencias, esquema, cuentas ni publicación. Sintaxis no ejecutada en IBM SPSS.
+
+## Revisión local 2.7
+Sobre 2.6 se verificaron EDSS 99, cierre sin CMO y S36 el día de inclusión. Se añaden validación en interfaz según https://www.edmus.org/en/proj/ms_edss.html, confirmación de diferencias frente a fechas orientativas y reconocimiento temporal de CMO ausente. No se imputa el dato ni se impone una ventana intermedia. Las confirmaciones no sustituyen un motivo auditable. Pendiente aplicar y verificar controles de servidor por separado. Conciliar referencia de reclutamiento y fechas con el promotor. Sin cambios en dependencias, esquema, cuentas o publicación.
