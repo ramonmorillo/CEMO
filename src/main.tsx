@@ -17,6 +17,8 @@ import {model,adultForm,clinicalForm,stratify} from './domain/forms'
 import {Questionnaires,AccessNotice,Review} from './components/Review'
 import {labels} from './domain/labels'
 import './style.css'
+import './portal.css'
+import {Panel,Portal,Study,Brand} from './Portal'
 
 
 const offline=import.meta.env.MODE==='offline'
@@ -33,8 +35,12 @@ function Login(){
 function App(){
  const [uid,set]=useState<string|null>()
  useEffect(()=>{const {data}=db.auth.onAuthStateChange((_,s)=>set(s?.user.id??null));return ()=>data.subscription.unsubscribe()},[])
- return <><header><strong>◈ CEMO</strong><span>{offline?'VALIDACIÓN 1.1':'VALIDACIÓN'} · SOLO DATOS FICTICIOS</span>{uid&&<button onClick={()=>offline?(confirm('¿Reiniciar la demo y descartar los cambios locales?')&&location.reload()):db.auth.signOut({scope:'local'})}>{offline?'Reiniciar demo':'Salir'}</button>}</header><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid}/>:<Login/>}</main><footer>{offline?'CEMO · Validación 1.1 · 29/12/2026 · Comunica incidencias al coordinador sin incluir datos de pacientes.':'CEMO · FISEVI · Validación · Comunica incidencias sin datos de pacientes.'}</footer></>
+ const [entered,enter]=useState(false)
+ function exit(){if(!offline)void db.auth.signOut({scope:'local'});enter(false);window.scrollTo(0,0)}
+ if(!entered)return <Portal enter={()=>{enter(true);window.scrollTo(0,0)}}/>
+ return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.0 · Esclerosis múltiple</footer></>
 }
+
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
 function Candidate({save,center}:{save:Save,center:string}){
  const [msg,set]=useState('')
@@ -95,7 +101,9 @@ function Scale({p,v,save}:{p:Row,v:Row,save:Save}){
  {r.appliedExceptions.length>0&&<p>Prioridad automática · {r.appliedExceptions.join(', ')}</p>}
  <h3>{r.priority?'P'+r.priority+' · '+r.totalScore+' puntos':'Faltan '+r.missing.length+' respuestas'}</h3><button disabled={!r.priority}>Confirmar estratificación</button></form>
 }
-function Workspace(){
+
+function Workspace({exit}:{exit:()=>void}){
+ const [aggregate,aggregateSet]=useState(true)
  const [data,set]=useState<Record<string,Row[]>>(),[center,C]=useState(''),[pid,P]=useState(''),[vid,V]=useState(''),[tab,T]=useState('Panel'),[section,S]=useState(''),[edit,E]=useState(''),[err,msg]=useState(''),[nonce,N]=useState(0)
  const [planned,planStage]=useState('')
  const [filter,filterBy]=useState('Todos')
@@ -144,8 +152,8 @@ function Workspace(){
  after?.(r)
  }catch{msg('Guardado confirmado. No se pudo actualizar la vista. Recarga antes de continuar.');set(undefined)}})
  }
- if(!data)return <p>{err||'Cargando centros…'}</p>
- if(!data.centers.length)return <AccessNotice/>
+ if(!data)return <><button onClick={exit}>Portada</button><p>{err||'Cargando centros…'}</p></>
+ if(!data.centers.length)return <><button onClick={exit}>Salir</button><AccessNotice/></>
  const patients=data.patients.filter(r=>r.center===center).sort((a,b)=>a.seq-b.seq)
  const visits=data.visits.filter(r=>r.center===center).sort((a,b)=>a.happened.localeCompare(b.happened))
  const scores=data.scores.filter(r=>r.center===center)
@@ -174,7 +182,8 @@ function Workspace(){
  <button disabled={guard.saving} className="soft" onClick={()=>{if(confirm('Se perderá la copia local. Comprueba los datos del servidor antes de repetir la operación.'))location.reload()}}>Recargar desde el servidor</button>
  </aside>}<fieldset key={draft.version} onChangeCapture={draft.change} disabled={guard.saving||!!pending}>
  {draft.dirty&&!pending&&<aside data-discard="" role="status">{guard.saving?'Guardando…':'Cambios pendientes. Guarda el formulario o descarta los cambios antes de continuar.'}
- <button type="button" className="soft" onClick={()=>{draft.discard()}}>Descartar cambios</button></aside>}<nav>{['Panel','Agenda','Nuevo candidato','Calidad','Exportar'].map(x=><button className={x===tab?'':'soft'} key={x} onClick={()=>go(x)}>{x}</button>)}<select aria-label="Centro" value={center} onChange={e=>{filterBy('Todos');C(e.target.value);P('');V('');go(tab==='Agenda'?'Agenda':'Panel')}}>{data.centers.map(c=><option value={c.center} key={c.center}>{c.center} · {c.label}</option>)}</select></nav>
+ <button type="button" className="soft" onClick={()=>{draft.discard()}}>Descartar cambios</button></aside>}<div className="top"><Brand/><nav>{Object.entries({Panel:'Inicio',Pacientes:'Pacientes',Agenda:'Visitas y agenda',Cuestionarios:'Cuestionarios',Estratificación:'Estratificación',Intervenciones:'Intervenciones',Calidad:'Calidad',Exportar:'Exportación',Administración:'Administración',Proyecto:'Proyecto'}).map(([x,label])=><button aria-current={x===tab?'page':undefined} key={x} onClick={()=>go(x)}>{label}</button>)}</nav><b>{offline?'● Simulación':'● Validación'}</b><button className="soft" onClick={exit}>{offline?'Portada':'Cerrar sesión'}</button></div>
+ <div className="tools">{tab==='Panel'&&<button className="soft" onClick={()=>aggregateSet(!aggregate)}>{aggregate?'Ver solo el centro activo':'Ver todos los centros'}</button>} Centro activo · <select aria-label="Centro" value={center} onChange={e=>{filterBy('Todos');C(e.target.value);P('');V('');aggregateSet(false);go(['Ficha','Nuevo candidato'].includes(tab)?'Pacientes':tab)}}>{data.centers.map(c=><option value={c.center} key={c.center}>{c.center} · {c.label}</option>)}</select></div>
  {(!draft.dirty||guard.state.kind!=='saved')&&<SaveStatus state={guard.state}/>}{err&&<p role="alert">{err}</p>}
  {tab==='Agenda'&&<Agenda key={center} today={today} items={agenda(cohort,center,today)} open={item=>{
  patient(item.patient,item.visit,item.section,item.field)
@@ -189,9 +198,21 @@ function Workspace(){
  })
  }
  }}/>}
- {tab==='Panel'&&<><div className="headline"><div><small>ESCLEROSIS MÚLTIPLE · CENTRO {center}</small><h1>Seguimiento del estudio</h1>
+ {tab==='Panel'&&<Panel data={data} scope={aggregate?'':center} today={today} show={go}/>}
+ {tab==='Proyecto'&&<Study/>}
+ {tab==='Administración'&&<article><h1>Centros disponibles</h1>{data.centers.map(c=><p key={c.center}>{c.center} · {c.label}</p>)}Gestión de cuentas pendiente de activación.</article>}
+ {['Cuestionarios','Intervenciones','Estratificación'].includes(tab)&&<article><h1>{tab}</h1>
+ <p>{tab==='Cuestionarios'?'Consulta de instrumentos por visita. La recogida está pendiente de habilitación.':'Seleccione una visita para consultar o completar su registro.'}</p>
+ {!visits.length&&'No hay visitas en este centro.'}
+ {visits.map(w=>{
+ const part=tab==='Intervenciones'?'Actuación':tab==='Estratificación'?'CMO':tab
+ const sc=scores.find(s=>s.visit===w.id)
+ const pt=patients.find(x=>x.id===w.patient)
+ return pt&&<div className="line" key={w.id}><button onClick={()=>patient(pt.id,w.id,part)}>{code(pt)} · {w.stage}</button>{w.happened} · {w.closed?'Cerrada':pt.withdrawn?'Retirada':'Abierta'} · {part==='CMO'?sc?'P'+sc.priority:'Sin registro':part==='Actuación'?actions.filter(r=>r.visit===w.id).length+' actuaciones':'Consultar instrumentos'}</div>
+ })}</article>}
+ {tab==='Pacientes'&&<><div className="headline"><div><small>ESCLEROSIS MÚLTIPLE · CENTRO {center}</small><h1>Seguimiento del estudio</h1>
  <p>{offline?'Simulación del 12/02/2028. No introduzcas datos reales. Los cambios se pierden al recargar.':'Objetivo multicéntrico · 136 participantes'}</p></div>
- <button onClick={()=>go('Nuevo candidato')}>＋ Incluir candidato</button></div>
+ <button onClick={()=>go('Nuevo candidato')}>Nuevo candidato</button></div>
  <div className="metrics">{[['Participantes',patients.length],['Visitas abiertas',groups['Visitas abiertas'].reduce((n,x)=>n+x.open,0)],['Actuaciones',actions.length],['Finalizadas',visits.filter(v=>v.stage==='VF'&&v.closed).length]].map(([l,x])=><article key={l}><small>{l}</small><h1>{x}</h1></article>)}</div>
  <article className="participants"><h2>Participantes</h2>{!patients.length&&<p>Aún no hay casos. Selecciona «Nuevo candidato» para empezar.</p>}
  <p>Filtra por estado o por la última prioridad CMO registrada.</p>
