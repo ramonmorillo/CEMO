@@ -1,3 +1,4 @@
+import {Science} from './components/Science'
 import {Evaluations} from './components/Evaluations'
 import type {Trial} from './domain/evaluations'
 import {CmoPlan,Dimensions} from './components/CmoPlan'
@@ -42,7 +43,7 @@ function App(){
  const [entered,enter]=useState(false)
  function exit(){if(!offline)void db.auth.signOut({scope:'local'});enter(false);window.scrollTo(0,0)}
  if(!entered)return <Portal enter={()=>{enter(true);window.scrollTo(0,0)}}/>
- return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.4 · Esclerosis múltiple</footer></>
+ return <><div className="warning">Fase de validación · Solo datos ficticios. {offline?'Simulación del 12/02/2028 · Los cambios se pierden al recargar.':'No introduzca datos de pacientes reales.'}</div><main>{uid===undefined?'Conectando…':uid?<Workspace key={uid} exit={exit}/>:<><button onClick={exit}>Portada</button><Login/></>}</main><footer>CEMO · Validación 2.5 · Esclerosis múltiple</footer></>
 }
 
 type Save=(table:string,body:Row,after?:(r:Row)=>void,edit?:Row)=>Promise<void>
@@ -214,7 +215,11 @@ function Workspace({exit}:{exit:()=>void}){
  })
  }
  }}/>}
- {tab==='Panel'&&<Panel data={data} scope={aggregate?'':center} today={today} show={go}/>}
+ {tab==='Panel'&&<>
+ <button className="soft" onClick={()=>document.getElementById('science')?.scrollIntoView()}>Ver panel científico ↓</button>
+ <Panel data={data} scope={aggregate?'':center} today={today} show={go}/>
+ <Science data={data} scope={aggregate?'':center} trial={trial} choose={c=>{aggregateSet(!c);if(c){C(c);filterBy('Todos');P('');V('')}}} show={go}/>
+ </>}
  {tab==='Proyecto'&&<Study/>}
  {tab==='Administración'&&<article><h1>Centros disponibles</h1>{data.centers.map(c=><p key={c.center}>{c.center} · {c.label}</p>)}Gestión de cuentas pendiente de activación.</article>}
  {evaluations}

@@ -70,3 +70,6 @@ Sobre 2.2 se añaden subtotales completos y orientaciones acumulativas resumidas
 
 ## Evaluación externa 2.4
 Sobre 2.3, simulación exclusiva del HTML local, tareas V0 y VF por centro, sin ítems ni entradas reales. Referencia al calendario del protocolo pp. 15–17 y decisiones de ANALISIS.md. La separación visual no autentica al evaluador. El CSV SIM separado excluye retiradas y deja diferencias vacías si no hay dos cierres, dos evaluaciones completas, edad válida y VF en ventana. Es un control de simulación, no una exclusión estadística definitiva. S24 sigue pendiente. No cambia la recogida conectada, los permisos, las dependencias, el esquema ni la publicación.
+
+## Panel científico 2.5
+Sobre 2.4 se añade un panel descriptivo con selección de hospital. Se conservan las retiradas en reclutamiento. Las comparaciones utilizan pares por variable con edad válida, V0 y VF cerradas y VF en ventana. Los brotes se muestran por periodo sin anualizar. La distribución farmacoterapéutica y las actuaciones cuentan anotaciones cerradas. El filtro por visita afecta a actividad y control de datos, no a los pares. IEXPAC sigue simulado. Sin cambios en dependencias, esquema, cuentas ni versión pública.
